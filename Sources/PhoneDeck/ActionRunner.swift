@@ -26,6 +26,9 @@ enum ActionRunner {
             switch key {
             case .brightnessUp: try ScreenBrightness.step(1)
             case .brightnessDown: try ScreenBrightness.step(-1)
+            case .missionControl: try await ScreenSwitcher.missionControl()
+            case .previousScreen: try await ScreenSwitcher.previous()
+            case .nextScreen: try await ScreenSwitcher.next()
             default: try InputPoster.press(key)
             }
         case .shortcut(let name):
@@ -69,16 +72,20 @@ enum InputPoster {
     }
 
     static func press(_ combo: KeyCombo) throws {
-        try requirePermission()
         var flags: CGEventFlags = []
         if combo.command { flags.insert(.maskCommand) }
         if combo.shift { flags.insert(.maskShift) }
         if combo.option { flags.insert(.maskAlternate) }
         if combo.control { flags.insert(.maskControl) }
         if KeyNames.needsFnFlag(combo.keyCode) { flags.insert(.maskSecondaryFn) }
+        try press(combo.keyCode, flags: flags)
+    }
+
+    static func press(_ code: UInt16, flags: CGEventFlags) throws {
+        try requirePermission()
         let source = CGEventSource(stateID: .hidSystemState)
         for down in [true, false] {
-            let event = CGEvent(keyboardEventSource: source, virtualKey: combo.keyCode, keyDown: down)
+            let event = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: down)
             event?.flags = flags
             event?.post(tap: .cghidEventTap)
         }
@@ -112,7 +119,8 @@ enum InputPoster {
         case .playPause: 16
         case .next: 17
         case .previous: 18
-        case .brightnessUp, .brightnessDown: throw ActionError("밝기는 키로 바꾸지 않아요")
+        case .brightnessUp, .brightnessDown, .missionControl, .previousScreen, .nextScreen:
+            throw ActionError("키로 하는 동작이 아니에요")
         }
         for state in [0xA, 0xB] {
             NSEvent.otherEvent(with: .systemDefined, location: .zero,

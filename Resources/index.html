@@ -102,6 +102,10 @@ nav{display:flex;justify-content:center;padding:8px var(--r) max(12px,var(--b)) 
 #percent{font-size:46px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}#knob span{color:var(--dim)}
 #cover{position:fixed;inset:0;background:var(--bg);display:grid;place-content:center;gap:10px;text-align:center;padding:32px}
 #cover p{color:var(--dim);white-space:pre-line}
+#pair{position:fixed;inset:0;background:var(--bg);display:grid;align-content:center;justify-items:center;gap:12px;text-align:center;padding:32px;z-index:1}
+#pair p{color:var(--dim);max-width:21em;word-break:keep-all}#pair #pairNote{color:#ff8a80;min-height:1.5em}
+#pair input{width:min(300px,82vw);height:72px;border:0;border-radius:18px;background:#2c2c2e;color:#fff;font-size:38px;font-weight:700;text-align:center;letter-spacing:.2em;text-indent:.2em;padding:0;font-variant-numeric:tabular-nums;-webkit-user-select:text;user-select:text}
+#pair input:focus{outline:3px solid #0a84ff}#pair input:disabled{opacity:.5}
 #toast{position:fixed;left:0;right:0;margin:auto;width:fit-content;max-width:88vw;text-align:center;top:calc(10px + var(--t));
   transform:translateY(-24px) scale(.9);opacity:0;transition:transform .5s var(--spring),opacity .2s;
   background:#2c2c2e;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.2),0 10px 30px rgba(0,0,0,.5);border-radius:24px;padding:12px 20px;font-weight:600;font-size:15px;pointer-events:none}
@@ -136,6 +140,8 @@ nav{display:flex;justify-content:center;padding:8px var(--r) max(12px,var(--b)) 
   <div class="read"><svg id="mark" viewBox="0 0 24 24" aria-hidden="true"><path/></svg><b id="percent"></b><span id="what">음량</span></div></div></div>
 <textarea id="keys" aria-label="맥에 입력" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" tabindex="-1"></textarea>
 <div id="cover" role="status"><h2 id="coverTitle">맥에 연결하는 중</h2><p id="coverText"></p></div>
+<form id="pair" hidden><h2 id="pairTitle">숫자 6자리를 입력하세요</h2><p>맥의 PhoneDeck에서 '숫자로 연결'을 누르면 보여요. 맥에 있는 QR을 찍어도 연결돼요.</p>
+  <input id="code" aria-label="숫자 6자리" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code"><p id="pairNote" role="alert"></p></form>
 <div id="toast" role="alert"></div>
 <script>
 'use strict';
@@ -171,7 +177,10 @@ function hmac(key, text) {
 }
 
 /* Connection. The key stays in the URL fragment, which browsers never send. */
-const key = new URLSearchParams(location.hash.slice(1)).get('k');
+let key = new URLSearchParams(location.hash.slice(1)).get('k');
+/* Kept for people who typed the address and the digits, so that the address alone is enough next time. */
+const kept = v => { try { if (v === undefined) return localStorage.getItem('key'); v ? localStorage.setItem('key', v) : localStorage.removeItem('key'); } catch { return null; } };
+if (!key) key = kept();
 const VERSION = '__VERSION__'; // filled in by the computer, which answers `reload` when it has a newer page
 let ws, ready = false, denied = false, retry = 0, retryTimer, tab = 'deck';
 const send = o => { if (ready && ws.readyState === 1) ws.send(JSON.stringify(o)); };
@@ -188,7 +197,7 @@ function connect() {
     if (m.t === 'hello') s.send(JSON.stringify({t: 'auth', mac: hmac(key, m.nonce), v: VERSION}));
     else if (m.t === 'ok') { clearTimeout(slow); ready = true; retry = 0; cover(); if (tab === 'screen') watch(); }
     else if (m.t === 'reload') { clearTimeout(slow); denied = true; cover('새 버전으로 바꾸는 중'); location.reload(); }
-    else if (m.t === 'denied') { denied = true; cover('연결이 만료됐어요', '맥에서 PhoneDeck을 열고\nQR을 다시 찍어 주세요.'); }
+    else if (m.t === 'denied') { clearTimeout(slow); denied = true; kept(null); askCode('연결이 만료됐어요'); }
     else if (m.t === 'layout') { $('pages').classList.toggle('bare', m.names === false); layout(m.pages, m.cols || 3, m.rows || 3); }
     else if (m.t === 'background') { if (m.img) $('wall').style.backgroundImage = `url(${m.img})`; hasWall = !!m.img; wall(); }
     else if (m.t === 'volume' || m.t === 'brightness') dialed(m);
@@ -202,13 +211,52 @@ function connect() {
     clearTimeout(slow); if (s !== ws) return;
     ready = false; keys.blur(); closeDial(); document.querySelectorAll('.busy').forEach(b => b.classList.remove('busy'));
     if (denied) return;
-    cover('맥에 연결하는 중', retry > 1 ? '맥이 켜져 있고 같은 Wi-Fi인지 확인해 주세요.' : '');
+    cover('맥에 연결하는 중', retry > 1 ? '맥이 켜져 있고 같은 공유기에 연결됐는지 확인해 주세요.' : '');
     retryTimer = setTimeout(connect, Math.min(500 * 2 ** retry++, 5000));
   };
 }
+/* Connecting with six digits. Both sides run a key exchange that depends on the digits (CPace-like, RFC 3526
+   group 14), so listening on the Wi-Fi reveals neither the digits nor the key. Same sums as Pairing.swift. */
+const P = 0xffffffffffffffffc90fdaa22168c234c4c6628b80dc1cd129024e088a67cc74020bbea63b139b22514a08798e3404ddef9519b3cd3a431b302b0a6df25f14374fe1356d6d51c245e485b576625e7ec6f44c42e9a637ed6b0bff5cb6f406b7edee386bfb5a899fa5ae9f24117c4b1fe649286651ece45b3dc2007cb8a163bf0598da48361c55d39a69163fa8fd24cf5f83655d23dca3ad961c62f356208552bb9ed529077096966d670c354e4abc9804f1746c08ca18217c32905e462e36ce3be39e772c180e86039b2783a2ec07a28fb5c55df06f4c52c9de2bcbf6955817183995497cea956ae515d2261898fa051015728e5a8aacaa68ffffffffffffffffn;
+const text8 = s => new TextEncoder().encode(s), hexOf = b => [...b].map(v => v.toString(16).padStart(2, '0')).join('');
+const power = (b, e) => { let r = 1n; for (b %= P; e; e >>= 1n) { if (e & 1n) r = r * b % P; b = b * b % P; } return r; };
+const wide = n => n.toString(16).padStart(512, '0');
+function askCode(title) {
+  cover(); $('pairTitle').textContent = title || '숫자 6자리를 입력하세요'; $('pair').hidden = false; $('code').focus();
+}
+function pairWith(code) {
+  const s = new WebSocket(`ws://${location.host}/ws`), input = $('code');
+  let nonce, x, a, shared, over = false;
+  const stop = why => { if (over) return; over = true; clearTimeout(slow); s.close(); input.disabled = false; input.value = ''; $('pairNote').textContent = why; if (why) input.focus(); };
+  const slow = setTimeout(() => stop('맥이 응답하지 않아요. 다시 입력해 주세요.'), 9000);
+  input.disabled = true; $('pairNote').textContent = '';
+  s.onclose = () => stop('맥에 연결하지 못했어요. 맥에서 PhoneDeck이 켜져 있는지 확인해 주세요.');
+  s.onmessage = e => {
+    const m = JSON.parse(e.data);
+    if (m.t === 'hello') {
+      nonce = m.nonce; x = BigInt('0x' + hexOf(crypto.getRandomValues(new Uint8Array(32))));
+      const seed = Array.from({length: 8}, (_, i) => hexOf(sha256(text8(`PhoneDeck 1|${nonce}|${code}|${i}`)))).join('');
+      a = wide(power(power(BigInt('0x' + seed), 2n), x)); s.send(JSON.stringify({t: 'pair', v: VERSION, a}));
+    } else if (m.t === 'pair') {
+      const b = BigInt('0x' + m.b); if (b < 2n || b > P - 2n) return stop('연결하지 못했어요.');
+      shared = hexOf(sha256(text8(`PhoneDeck 1|${nonce}|${a}|${wide(b)}|${wide(power(b, x))}`)));
+      s.send(JSON.stringify({t: 'pairCheck', mac: hmac(shared, 'phone')}));
+    } else if (m.t === 'paired' && shared) {
+      if (m.mac !== hmac(shared, 'computer|' + m.box)) return stop('연결하지 못했어요.');
+      const box = m.box.match(/../g).map(v => parseInt(v, 16));
+      const mask = Array.from({length: (box.length >> 5) + 1}, (_, i) => hmac(shared, 'box' + i)).join('').match(/../g).map(v => parseInt(v, 16));
+      key = String.fromCharCode(...box.map((v, i) => v ^ mask[i])); stop('');
+      kept(key); history.replaceState(null, '', '#k=' + key); // so that "add to home screen" keeps the key too
+      input.blur(); $('pair').hidden = true; denied = false; retry = 0; cover('맥에 연결하는 중'); connect();
+    } else if (m.t === 'pairNo') stop(m.message);
+    else if (m.t === 'reload') location.reload();
+  };
+}
+$('code').oninput = () => { const v = $('code').value = $('code').value.replace(/\D/g, '').slice(0, 6); if (v.length === 6) pairWith(v); };
+$('pair').onsubmit = e => { e.preventDefault(); };
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { if (tab === 'screen') send({t: 'screen', on: false}); }
-  else { retry = 0; connect(); if (tab === 'screen') watch(); }
+  else if (key) { retry = 0; connect(); if (tab === 'screen') watch(); }
 });
 
 let toastTimer;
@@ -497,7 +545,7 @@ function show(next) {
 if (REAL) ['tabDeck', 'tabScreen'].forEach(t => { const l = el('label', 'tap'); l.append(toggle()); $(t).append(l); }); // a real tap ticks
 $('tabDeck').onclick = () => show('deck'); $('tabScreen').onclick = () => show('screen');
 
-if (key) connect(); else cover('QR로 연결해 주세요', '맥에서 PhoneDeck을 열고\n휴대폰 카메라로 QR을 찍으면 돼요.');
+if (key) connect(); else askCode();
 </script>
 </body>
 </html>

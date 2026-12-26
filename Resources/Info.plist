@@ -6,12 +6,12 @@
 <key>CFBundleExecutable</key><string>PhoneDeck</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleIconFile</key><string>AppIcon</string>
-<key>CFBundleShortVersionString</key><string>1.2.1</string>
-<key>CFBundleVersion</key><string>5</string>
+<key>CFBundleShortVersionString</key><string>1.3.0</string>
+<key>CFBundleVersion</key><string>7</string>
 <key>CFBundleDevelopmentRegion</key><string>ko</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>LSUIElement</key><true/>
 <key>LSMultipleInstancesProhibited</key><true/>
 <key>NSHighResolutionCapable</key><true/>
-<key>NSLocalNetworkUsageDescription</key><string>같은 Wi-Fi에 있는 휴대폰이 이 맥에 연결할 수 있게 해요.</string>
+<key>NSLocalNetworkUsageDescription</key><string>같은 공유기에 연결된 휴대폰이 이 맥에 연결할 수 있게 해요.</string>
 </dict></plist>

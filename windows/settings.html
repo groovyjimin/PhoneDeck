@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>PhoneDeck</title>
+<style>
+:root{color-scheme:light dark;--bg:#f4f5f7;--pane:#fff;--ink:#191b20;--dim:#5d636e;--line:#dfe2e7;--soft:#e9ebef;--blue:#2f6fde;--on:#dfe9fb;--red:#c22f35;--ok:#1a7a5e;--slot:rgba(120,120,128,.16)}
+@media(prefers-color-scheme:dark){:root{--bg:#1b1d22;--pane:#24262c;--ink:#f1f2f5;--dim:#a3a9b5;--line:#383b43;--soft:#30333a;--blue:#4d8bf5;--on:#283c60;--red:#ff7d80;--ok:#4fc79f}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 "Segoe UI Variable Text","Segoe UI","Malgun Gothic","Apple SD Gothic Neo",sans-serif;display:grid;grid-template-columns:204px 1fr;overflow:hidden;word-break:keep-all;user-select:none}
+h1{font-size:21px;line-height:1.3;margin:0;font-weight:650}h2{font-size:15px;margin:0;font-weight:650}p{margin:0}
+.dim{color:var(--dim)}
+button,input,select{font:inherit;color:inherit}
+button{border:1px solid var(--line);background:var(--pane);border-radius:6px;padding:5px 13px;min-height:32px;cursor:pointer}
+button:hover:not(:disabled){background:var(--soft)}button:disabled{opacity:.42;cursor:default}
+button.main{background:var(--blue);border-color:var(--blue);color:#fff}button.main:hover{filter:brightness(1.08);background:var(--blue)}
+button.bad{color:var(--red)}
+button.link{border:0;background:none;padding:0;min-height:0;color:var(--blue);text-decoration:underline}
+button[aria-pressed=true]{background:var(--on);border-color:var(--blue)}
+input[type=text],input[type=number],input[type=search],select{background:var(--pane);border:1px solid var(--line);border-radius:6px;padding:5px 9px;min-height:32px;width:100%;user-select:text}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+nav{padding:16px 10px;display:flex;flex-direction:column;gap:2px;border-right:1px solid var(--line);overflow-y:auto}
+nav button{border:0;background:none;text-align:left;padding:7px 11px;display:flex;gap:10px;align-items:center;min-height:36px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+nav button span{overflow:hidden;text-overflow:ellipsis}
+nav button[aria-current=page]{background:var(--on);font-weight:600}
+nav svg,.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+nav h2{font-size:12px;color:var(--dim);font-weight:500;padding:14px 11px 4px}
+main{overflow:auto;min-width:0}
+.view{padding:32px;display:flex;gap:36px;flex-wrap:wrap;align-items:flex-start}
+.col{display:flex;flex-direction:column;gap:14px;align-items:flex-start;width:360px;max-width:100%}
+.wide{flex-basis:100%;max-width:700px;border-top:1px solid var(--line);padding-top:20px}
+.qr{width:248px;height:248px;border-radius:14px;background:#fff;padding:14px;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center}
+.qr svg{width:220px;height:220px}.qr.none{background:var(--soft)}
+.code{display:flex;flex-direction:column;gap:10px;align-items:flex-start}.addr{font-size:18px;user-select:text}.digits{font-size:40px;line-height:1.2;font-variant-numeric:tabular-nums}
+.seg{display:flex;border:1px solid var(--line);border-radius:7px;overflow:hidden;background:var(--pane)}
+.seg button{border:0;border-radius:0;background:none;padding:5px 13px}.seg button+button{border-left:1px solid var(--line)}.seg button[aria-pressed=true]{background:var(--on)}
+.live{color:var(--ok);font-weight:600}
+.edit{display:grid;grid-template-columns:1fr 312px;height:100%}
+.board{padding:26px 28px;overflow:auto;display:flex;flex-direction:column;gap:18px;min-width:0}
+.head{display:flex;gap:8px;align-items:center}
+.head input{font-size:21px;font-weight:650;border-color:transparent;background:none;padding:3px 7px;margin-left:-8px;flex:1;min-width:0}.head input:hover{border-color:var(--line)}
+.keys{--g:12px;display:grid;grid-template-columns:repeat(var(--cols),var(--s));gap:var(--g)}
+.key{width:var(--s);height:var(--s);min-height:0;border:0;border-radius:calc(var(--s)*.18);background:var(--c);color:#fff;padding:calc(var(--s)*.07);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;touch-action:none}
+.key:hover:not(:disabled){background:var(--c);filter:brightness(1.07)}
+.key.dark{color:#000}
+.key img{width:44%;height:44%;object-fit:contain;margin:auto;pointer-events:none}
+.key .emoji{font-size:calc(var(--s)*.32);line-height:1;margin:auto}
+.key .name{font-size:clamp(5px,calc(var(--s)*.115),13px);line-height:1.2;font-weight:600;text-align:center;width:100%;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.bare .key .name{display:none}.bare .key img{width:56%;height:56%}.bare .key .emoji{font-size:calc(var(--s)*.41)}
+.key[aria-pressed=true]{background:var(--c);outline:3px solid var(--blue);outline-offset:2px}
+.key.lift{position:relative;z-index:2;box-shadow:0 8px 22px rgba(0,0,0,.32);cursor:grabbing}
+.key.add{background:var(--soft);color:var(--dim)}.key.add svg{width:26%;height:26%}
+aside{border-left:1px solid var(--line);background:var(--pane);padding:22px 20px;overflow-y:auto;display:flex;flex-direction:column;gap:12px}
+aside.none{align-items:center;justify-content:center}
+aside h2+*{margin-top:0}aside hr{border:0;border-top:1px solid var(--line);width:100%;margin:8px 0}
+.row{display:grid;grid-template-columns:62px 1fr;align-items:center;gap:10px;min-height:32px}
+.line{display:flex;gap:6px;flex-wrap:wrap}.line>button{flex:1;padding-inline:6px}
+input[type=color]{width:44px;height:32px;padding:2px;border:1px solid var(--line);border-radius:6px;background:var(--pane)}
+.mono{font-family:Consolas,Menlo,monospace}.wrong{color:var(--red)}
+.phone{width:212px;height:446px;border-radius:32px;border:3px solid #8d929c;background:#000 center/cover;display:grid;place-content:center;--g:5px;flex:none}
+.phone .key{pointer-events:none}.phone .slot{width:var(--s);height:var(--s);border-radius:calc(var(--s)*.18);background:var(--slot)}
+.pick{width:100%;display:flex;gap:12px;align-items:center;text-align:left;padding:11px 13px;border-radius:9px}
+.pick i{width:18px;height:18px;border-radius:50%;border:2px solid var(--dim);flex:none}.pick[aria-pressed=true] i{border:6px solid var(--blue)}
+.size{display:flex;justify-content:space-between;align-items:center;width:100%}.size input{width:76px;text-align:right}
+.check{display:flex;gap:11px;align-items:flex-start;cursor:pointer}.check input{width:18px;height:18px;margin:2px 0 0;accent-color:var(--blue)}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--pane);color:var(--ink);padding:22px;max-width:440px;box-shadow:0 18px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+dialog .end{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}dialog p{margin-top:8px}
+#lib{width:452px;max-width:calc(100vw - 32px)}#lib>form{display:flex;flex-direction:column;gap:12px}
+#lib .seg{width:100%}#lib .seg button{flex:1;padding-inline:4px}
+.icons{height:316px;overflow-y:auto;display:grid;grid-template-columns:repeat(8,1fr);gap:4px;align-content:start}
+.icons button{border:0;background:none;padding:0;aspect-ratio:1;display:grid;place-items:center;min-height:0}.icons button:hover{background:var(--soft)}
+.icons button[aria-pressed=true]{background:var(--on)}.icons img{width:27px;height:27px}
+.apps{height:316px;overflow-y:auto;display:flex;flex-direction:column}.apps button{border:0;background:none;text-align:left;flex:none}.apps button:hover{background:var(--soft)}
+.fill{grid-column:1/-1;padding:40px 12px;text-align:center;color:var(--dim)}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;max-width:80vw;z-index:9}
+#off{position:fixed;inset:0;background:var(--bg);display:grid;place-content:center;text-align:center;gap:8px;z-index:8}
+@media(max-width:780px){.edit{grid-template-columns:1fr 270px}body{grid-template-columns:160px 1fr}}
+</style>
+<nav id="nav" aria-label="설정"></nav><main id="main"></main>
+<div id="off"><h1 id="offTitle">여는 중</h1><p class="dim" id="offText"></p></div>
+<div id="toast" role="status" hidden></div>
+<dialog id="ask"><h2></h2><p class="dim"></p><div class="end"><button value="no">취소</button><button class="bad" value="yes"></button></div></dialog>
+<dialog id="lib" aria-label="고르기"><form method="dialog"></form></dialog>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+/* el('button.main', {onclick}, 'text', child…). Text is always set as text, never as HTML. */
+function el(tag, props, ...kids) {
+  const [name, ...cls] = tag.split('.'), e = document.createElement(name);
+  if (cls.length) e.className = cls.join(' ');
+  if (name === 'button') e.type = 'button';
+  for (const [k, v] of Object.entries(props || {})) k in e && !k.startsWith('aria') ? e[k] = v : v != null && e.setAttribute(k, v);
+  e.append(...kids.flat().filter(k => k != null)); return e;
+}
+function line(d) {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS(s.namespaceURI, 'path');
+  s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'ic'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', d); s.append(p); return s;
+}
+const PHONE = 'M7 2.5h10a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 20V4A1.5 1.5 0 0 1 7 2.5zM10.5 18.5h3', BRUSH = 'M20 4L10 14M4 20c3.500 0 6-1 6-3.500a2.500 2.500 0 0 0-5 0C5 18.500 4 19 4 20z',
+  GRID = 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', PLUS = 'M12 4v16M4 12h16';
+
+/* Connection to the app on this PC. The key stays in the URL fragment. */
+const secret = new URLSearchParams(location.hash.slice(1)).get('a') || '';
+let ws, ready = false, deck, status = {phones: 0}, wall = null, dirty = false, saveTimer;
+const send = o => { if (ready) ws.send(JSON.stringify(o)); };
+async function mac(nonce) {
+  const enc = new TextEncoder(), k = await crypto.subtle.importKey('raw', enc.encode(secret), {name: 'HMAC', hash: 'SHA-256'}, false, ['sign']);
+  return [...new Uint8Array(await crypto.subtle.sign('HMAC', k, enc.encode(nonce)))].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+function connect() {
+  ws = new WebSocket(`ws://${location.host}/ws`);
+  ws.onmessage = async e => {
+    const m = JSON.parse(e.data);
+    if (m.t === 'hello') { if (!secret) return off('트레이에서 열어 주세요', '작업 표시줄의 PhoneDeck 아이콘을 눌러 여세요.'); ws.send(JSON.stringify({t: 'auth', mac: await mac(m.nonce)})); }
+    else if (m.t === 'ok') { ready = true; if (dirty) save(); }
+    else if (m.t === 'denied') { secret && off('이 화면은 만료됐어요', '작업 표시줄의 PhoneDeck 아이콘을 눌러 다시 여세요.'); ws.onclose = null; }
+    else if (m.t === 'deck') { if (!deck) { deck = m.deck; $('off').hidden = true; drawNav(); drawMain(); } }
+    else if (m.t === 'status') { status = m; if (deck && view === 'connect') drawMain(); }
+    else if (m.t === 'background') { wall = m.img; if (deck && view === 'look') drawMain(); }
+    else if (m.t === 'notice') toast(m.message);
+    else if (m.t === 'apps') { apps = m.apps; showApps?.(); }
+    else if (m.t === 'picked') picked(m.app);
+  };
+  ws.onclose = () => { ready = false; if (deck) off('PhoneDeck이 꺼져 있어요', '다시 켜면 이어서 편집할 수 있어요.'); setTimeout(connect, 1500); };
+  ws.onopen = () => { if (deck) $('off').hidden = true; };
+}
+function off(title, text) { $('off').hidden = false; $('offTitle').textContent = title; $('offText').textContent = text; }
+function save() { clearTimeout(saveTimer); if (!ready) return; send({t: 'save', deck}); dirty = false; }
+function changed() { dirty = true; clearTimeout(saveTimer); saveTimer = setTimeout(save, 250); }
+addEventListener('pagehide', () => dirty && save());
+let toastTimer;
+function toast(text) { $('toast').textContent = text; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').hidden = true, 5000); }
+function ask(title, text, yes, then) {
+  const d = $('ask'), [no, go] = d.querySelectorAll('button');
+  d.querySelector('h2').textContent = title; d.querySelector('p').textContent = text; go.textContent = yes;
+  no.onclick = () => d.close(); go.onclick = () => { d.close(); then(); }; d.showModal();
+}
+
+/* Sidebar */
+let view = 'connect', chosen = null, useName = false;
+const page = () => deck.pages.find(p => p.id === view), button = () => page()?.buttons.find(b => b.id === chosen);
+const uid = () => crypto.randomUUID();
+function go(v) { if (view === 'connect' && v !== view && status.code) send({t: 'code'}); view = v; chosen = null; drawNav(); drawMain(); }
+function drawNav() {
+  const item = (v, icon, name) => el('button', {'aria-current': view === v ? 'page' : null, onclick: () => go(v)}, line(icon), el('span', null, name));
+  $('nav').replaceChildren(item('connect', PHONE, '연결'), item('look', BRUSH, '꾸미기'), el('h2', null, '페이지'),
+    ...deck.pages.map(p => item(p.id, GRID, p.name || '이름 없음')),
+    el('button', {onclick: () => { const p = {id: uid(), name: `페이지 ${deck.pages.length + 1}`, buttons: []}; deck.pages.push(p); changed(); go(p.id); }}, line(PLUS), '페이지 추가'));
+}
+function drawMain() { $('main').replaceChildren(view === 'connect' ? connectView() : view === 'look' ? lookView() : editView()); if (view === 'look' || page()) sizeKeys(); }
+
+/* 연결 */
+function connectView() {
+  const link = useName ? status.name : status.ip, n = status.phones;
+  const box = el(link ? 'div.qr' : 'div.qr.none');
+  if (link) {
+    const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS(s.namespaceURI, 'path');
+    s.setAttribute('viewBox', `0 0 ${link.size} ${link.size}`); s.setAttribute('role', 'img'); s.setAttribute('aria-label', '연결용 QR 코드'); s.setAttribute('shape-rendering', 'crispEdges');
+    p.setAttribute('d', link.path); s.append(p); box.append(s);
+  } else if (status.error) box.append(el('p', null, status.error), el('button', {onclick: () => send({t: 'retry'})}, '다시 시도'));
+  else box.append('공유기에 연결되어 있지 않아요');
+  return el('div.view', null, box, el('div.col', null, el('h1', null, '휴대폰 카메라로 QR을 찍으세요'),
+    el('p.dim', null, "휴대폰과 PC가 같은 공유기에 연결돼 있으면 돼요. PC는 랜선이어도 괜찮아요. 아이폰은 Safari 공유 버튼, 안드로이드는 Chrome 메뉴에서 '홈 화면에 추가'를 고르세요. 다음부터는 앱처럼 열 수 있어요."),
+    el(n ? 'p.live' : 'p.dim', {role: 'status'}, n ? `휴대폰 ${n}대 연결됨` : '연결을 기다리는 중'),
+    el('div.seg', {role: 'group', 'aria-label': '주소'}, ...[[false, 'IP 주소 (추천)'], [true, 'PC 이름']].map(([v, t]) =>
+      el('button', {'aria-pressed': String(useName === v), onclick: () => { useName = v; drawMain(); }}, t))),
+    el('p.dim', null, useName ? 'PC 이름으로 열리면 공유기가 주소를 바꿔도 계속 쓸 수 있어요. 열리지 않으면 IP 주소를 쓰세요.' : '나중에 연결이 안 되면 PC의 주소가 바뀐 거예요. 여기서 QR을 다시 찍으면 돼요.'),
+    el('button', {onclick: () => ask('연결을 초기화할까요?', '연결된 휴대폰이 모두 끊기고, 새 QR을 다시 찍어야 해요.', '초기화', () => send({t: 'reset'}))}, '연결 초기화…')),
+    codeView(), el('p.dim.wide', null, '이 QR을 가진 사람은 같은 네트워크에서 PC를 조작할 수 있어요. 화면 내용과 휴대폰으로 친 글자는 암호화되지 않으니 집 Wi-Fi에서만 쓰고, 비밀번호는 PC에서 직접 입력하세요.'));
+}
+
+/* For phones that cannot scan the QR code: an address and six digits to type. */
+let codeTimer;
+function codeView() {
+  clearInterval(codeTimer);
+  const ask = () => send({t: 'code', on: true});
+  if (!status.code || !status.address) return el('div.wide.code', null, el('h2', null, '숫자로 연결'),
+    el('p.dim', null, 'QR을 찍기 어려우면 휴대폰에 주소와 숫자 6자리를 입력해서 연결할 수 있어요.'), el('button', {disabled: !status.address, onclick: ask}, '숫자로 연결'));
+  const left = el('span'), tick = () => { const s = Math.max(0, Math.round((status.until - Date.now()) / 1000)); left.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+  tick(); codeTimer = setInterval(tick, 500);
+  return el('div.wide.code', null, el('h2', null, '숫자로 연결'), el('p', null, '1. 휴대폰의 Safari나 Chrome 주소창에 입력하세요.'), el('b.addr', null, status.address),
+    el('p', null, '2. 휴대폰에 이 숫자를 입력하세요.'), el('b.digits', {'aria-label': [...status.code].join(' ')}, status.code.slice(0, 3) + ' ' + status.code.slice(3)),
+    el('p.dim', null, left, ' 뒤에 사라져요. 한 번만 쓸 수 있어요.'), el('div', {style: 'display:flex;gap:8px'}, el('button', {onclick: ask}, '새 숫자 받기'), el('button', {onclick: () => send({t: 'code'})}, '그만두기')));
+}
+
+/* 꾸미기 */
+function lookView() {
+  const phone = el('div.phone', {role: 'img', 'aria-label': '휴대폰 미리보기'}), grid = el('div.keys');
+  const fill = () => {
+    grid.classList.toggle('bare', !deck.showTitles); grid.style.setProperty('--cols', deck.columns);
+    const bs = deck.pages[0]?.buttons || [];
+    grid.replaceChildren(...Array.from({length: deck.columns * deck.rows}, (_, i) => bs[i] ? face(bs[i], 'div') : el('div.slot'))); sizeKeys();
+  };
+  if (wall) phone.style.backgroundImage = `url(${wall})`;
+  phone.append(grid);
+  const file = el('input', {type: 'file', accept: 'image/*', hidden: true, onchange: () => file.files[0] && useWall(file.files[0])});
+  const choice = (t, d, on, f) => el('button.pick', {'aria-pressed': String(on), onclick: f}, el('i'), el('span', null, t, el('br'), el('span.dim', null, d)));
+  const note = el('p.dim'), tell = () => note.textContent = `1부터 10까지 정할 수 있어요. 한 화면에 ${deck.columns * deck.rows}개씩 보이고, 넘치면 옆으로 넘겨요.`;
+  const size = (t, k) => {
+    const i = el('input', {type: 'number', min: 1, max: 10, value: deck[k], 'aria-label': t, oninput: () => {
+      const n = Math.round(Number(i.value)); if (n >= 1 && n <= 10) { deck[k] = n; changed(); fill(); tell(); } }, onblur: () => i.value = deck[k]});
+    return el('div.size', null, t, i);
+  };
+  tell(); queueMicrotask(fill);
+  return el('div.view', null, phone, el('div.col', null, el('h1', null, '휴대폰 배경'),
+    choice('기본', '검정 단색', !wall, () => wall && send({t: 'wallpaper'})),
+    choice('배경화면', wall ? '사진을 바꾸려면 다시 누르세요' : '사진을 골라요', !!wall, () => file.click()), file,
+    el('h1', null, '버튼'), size('가로 칸 수', 'columns'), size('세로 칸 수', 'rows'), note,
+    el('label.check', null, el('input', {type: 'checkbox', checked: deck.showTitles, onchange: e => { deck.showTitles = e.target.checked; changed(); fill(); }}),
+      el('span', null, '버튼 이름 보이기', el('br'), el('span.dim', null, '꺼도 적어 둔 이름은 그대로 남아요.')))));
+}
+async function useWall(file) {
+  try {
+    const b = await createImageBitmap(file), k = Math.min(1, 1800 / Math.max(b.width, b.height)), c = el('canvas', {width: Math.max(1, Math.round(b.width * k)), height: Math.max(1, Math.round(b.height * k))});
+    const x = c.getContext('2d'); x.fillRect(0, 0, c.width, c.height); x.drawImage(b, 0, 0, c.width, c.height);
+    send({t: 'wallpaper', img: c.toDataURL('image/jpeg', .82)});
+  } catch { toast('이 사진은 열 수 없어요. 다른 사진을 골라 주세요.'); }
+}
+
+/* Keys */
+const hex = t => { const m = /^#?([0-9a-f]{6}|[0-9a-f]{3})$/i.exec(t.trim()); if (!m) return null; const v = m[1].toUpperCase(); return '#' + (v.length === 3 ? [...v].map(c => c + c).join('') : v); };
+const light = h => { const v = parseInt(h.slice(1), 16), l = b => Math.pow((b & 255) / 255, 2.2); return .2126 * l(v >> 16) + .7152 * l(v >> 8) + .0722 * l(v) > .45; };
+const drawing = (body, color) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 24 24">${body.replaceAll('currentColor', color)}</svg>`);
+function face(b, tag = 'button') {
+  const dark = light(b.color), i = b.icon, k = el(tag + '.key' + (dark ? '.dark' : ''));
+  k.style.setProperty('--c', b.color); k.title = b.title;
+  k.append(i.kind === 'emoji' ? el('span.emoji', null, i.value) : el('img', {alt: '', draggable: false, src: i.kind === 'svg' ? drawing(i.value, dark ? '#000' : '#fff') : i.value}),
+    el('span.name', null, b.title));
+  return k;
+}
+/* Same columns as the phone; keys shrink when many of them have to fit. */
+function sizeKeys() {
+  const g = document.querySelector('.keys'); if (!g) return;
+  const c = deck.columns, r = deck.rows, inPhone = g.parentElement.classList.contains('phone');
+  const gap = inPhone ? Math.max(2, 21 / Math.max(c, r)) : 12, w = inPhone ? 182 : g.parentElement.clientWidth - 56;
+  const s = inPhone ? Math.min((w - gap * (c - 1)) / c, (330 - gap * (r - 1)) / r) : Math.min(108, Math.max(28, (w - gap * (c - 1)) / c));
+  g.style.setProperty('--cols', c); g.style.setProperty('--g', gap + 'px'); g.style.setProperty('--s', Math.floor(s * 10) / 10 + 'px');
+}
+addEventListener('resize', () => deck && sizeKeys());
+
+/* Page editor */
+function editView() {
+  const p = page(), at = deck.pages.indexOf(p);
+  const move = n => { deck.pages.splice(at, 1); deck.pages.splice(at + n, 0, p); changed(); drawNav(); drawMain(); };
+  const name = el('input', {type: 'text', value: p.name, 'aria-label': '페이지 이름', placeholder: '페이지 이름', oninput: () => { p.name = name.value; changed(); drawNav(); }});
+  return el('div.edit', null, el('div.board', null,
+    el('div.head', null, name, el('button', {disabled: at === 0, onclick: () => move(-1)}, '위로'), el('button', {disabled: at === deck.pages.length - 1, onclick: () => move(1)}, '아래로'),
+      el('button.bad', {onclick: () => ask(`'${p.name}' 페이지를 삭제할까요?`, '이 페이지의 버튼도 함께 삭제되고, 되돌릴 수 없어요.', '삭제', () => { deck.pages.splice(deck.pages.indexOf(p), 1); changed(); go(deck.pages[0]?.id || 'connect'); })}, '페이지 삭제…')),
+    keysOf(p), el('p.dim', null, `끌어서 순서를 바꿀 수 있어요. 휴대폰에는 앞에서부터 ${deck.columns * deck.rows}개씩 ${deck.columns}×${deck.rows}로 보여요. 칸 수는 "꾸미기"에서 바꿔요.`)), form());
+}
+function keysOf(p) {
+  const g = el('div.keys' + (deck.showTitles ? '' : '.bare'));
+  for (const b of p.buttons) g.append(live(b));
+  g.append(el('button.key.add', {'aria-label': '버튼 추가', onclick: () => {
+    const b = {id: uid(), title: '새 버튼', color: '#3A3F4B', icon: {kind: 'svg', value: STAR}, action: {kind: 'none', value: '', label: '', key: 0}};
+    p.buttons.push(b); changed(); chosen = b.id; drawMain(); }}, line(PLUS)));
+  return g;
+}
+function live(b) {
+  const k = face(b); k.dataset.id = b.id; k.setAttribute('aria-pressed', String(chosen === b.id)); k.setAttribute('aria-label', b.title || '이름 없는 버튼');
+  k.onclick = () => choose(b.id); k.onpointerdown = e => { if (e.button === 0) drag(e, k, b); }; return k;
+}
+function choose(id) {
+  chosen = id; document.querySelectorAll('.keys [data-id]').forEach(k => k.setAttribute('aria-pressed', String(k.dataset.id === id)));
+  document.querySelector('aside').replaceWith(form());
+}
+/* Redraws one key without touching the form, so the field being typed in keeps its focus. */
+function refresh(b) { document.querySelector(`.keys [data-id="${b.id}"]`)?.replaceWith(live(b)); changed(); }
+/* The other keys make room while the pointer is still down. */
+function drag(e, k, b) {
+  const g = k.parentElement, x0 = e.clientX, y0 = e.clientY, r0 = k.getBoundingClientRect(), gx = x0 - r0.left, gy = y0 - r0.top; let on = false;
+  const place = e => { k.style.transform = ''; const r = k.getBoundingClientRect(); k.style.transform = `translate(${e.clientX - gx - r.left}px,${e.clientY - gy - r.top}px) scale(1.06)`; };
+  const move = e => {
+    if (!on) { if (Math.hypot(e.clientX - x0, e.clientY - y0) < 5) return; on = true; choose(b.id); k.classList.add('lift'); }
+    const list = page()?.buttons, r = g.getBoundingClientRect(), step = r0.width + 12; if (!list) return;
+    const col = Math.min(Math.max(Math.floor((e.clientX - r.left) / step), 0), deck.columns - 1), row = Math.max(Math.floor((e.clientY - r.top) / step), 0);
+    const to = Math.min(row * deck.columns + col, list.length - 1), from = list.indexOf(b);
+    if (to !== from) shuffle(g, k, () => { list.splice(from, 1); list.splice(to, 0, b); g.insertBefore(k, g.children[to < from ? to : to + 1]); changed(); });
+    place(e);
+  };
+  const end = () => {
+    removeEventListener('pointermove', move); removeEventListener('pointerup', end); removeEventListener('pointercancel', end);
+    if (on) { k.classList.remove('lift'); k.style.transform = ''; choose(b.id); }
+  };
+  addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end);
+}
+function shuffle(g, skip, change) {
+  const keys = [...g.children].filter(k => k !== skip), was = keys.map(k => k.getBoundingClientRect()); change();
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  keys.forEach((k, i) => { const r = k.getBoundingClientRect(), dx = was[i].left - r.left, dy = was[i].top - r.top; if (dx || dy) k.animate([{transform: `translate(${dx}px,${dy}px)`}, {}], {duration: 180, easing: 'ease-out'}); });
+}
+
+/* One button */
+const KEYS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(c => [c.charCodeAt(0), c, 'Key' + c]).concat([...'1234567890'].map(c => [c.charCodeAt(0), c, 'Digit' + c]),
+  [[32, '스페이스', 'Space'], [13, 'Enter', 'Enter'], [9, 'Tab', 'Tab'], [27, 'Esc', 'Escape'], [8, 'Backspace', 'Backspace'], [46, 'Delete', 'Delete'], [45, 'Insert', 'Insert'],
+   [37, '←', 'ArrowLeft'], [39, '→', 'ArrowRight'], [40, '↓', 'ArrowDown'], [38, '↑', 'ArrowUp'], [36, 'Home', 'Home'], [35, 'End', 'End'], [33, 'Page Up', 'PageUp'], [34, 'Page Down', 'PageDown'],
+   [189, '-', 'Minus'], [187, '=', 'Equal'], [219, '[', 'BracketLeft'], [221, ']', 'BracketRight'], [186, ';', 'Semicolon'], [222, "'", 'Quote'], [188, ',', 'Comma'], [190, '.', 'Period'], [191, '/', 'Slash'], [220, '\\', 'Backslash'], [192, '`', 'Backquote'],
+   [44, 'Print Screen', 'PrintScreen'], [21, '한/영', 'Lang1']], Array.from({length: 12}, (_, i) => [112 + i, 'F' + (i + 1), 'F' + (i + 1)]));
+const MEDIA = {playPause: '재생/정지', next: '다음 곡', previous: '이전 곡', volumeUp: '소리 키우기', volumeDown: '소리 줄이기', brightnessUp: '화면 밝게', brightnessDown: '화면 어둡게', mute: '음소거'};
+const comboName = a => [a.ctrl && 'Ctrl', a.alt && 'Alt', a.shift && 'Shift', a.win && 'Win', KEYS.find(k => k[0] === a.key)?.[1] || '키 ' + a.key].filter(Boolean).join(' + ');
+const row = (t, ...c) => el('div.row', null, el('span', null, t), ...c);
+let stopRecording = null;
+function form() {
+  stopRecording?.();
+  const b = button(); if (!b) return el('aside.none', null, el('p.dim', null, '편집할 버튼을 고르세요'));
+  const list = page().buttons, at = list.indexOf(b), a = b.action, again = () => document.querySelector('aside').replaceWith(form());
+  const title = el('input', {type: 'text', value: b.title, 'aria-label': '이름', oninput: () => { b.title = title.value; refresh(b); }});
+  const well = el('input', {type: 'color', value: b.color.toLowerCase(), 'aria-label': '색 고르기', oninput: () => paint(well.value, true)});
+  const code = el('input.mono', {type: 'text', value: b.color, 'aria-label': 'HEX', placeholder: '#3A3F4B', onfocus: () => code.select(), oninput: () => paint(code.value), onblur: () => { code.value = b.color; code.classList.remove('wrong'); }});
+  const paint = (t, back) => { const h = hex(t); code.classList.toggle('wrong', !h); if (!h) return; b.color = h; well.value = h.toLowerCase(); if (back) code.value = h; refresh(b); };
+  const shift = n => { shuffle(document.querySelector('.keys'), null, () => { list.splice(at, 1); list.splice(at + n, 0, b); const g = document.querySelector('.keys'), k = g.children[at]; g.insertBefore(k, g.children[n < 0 ? at - 1 : at + 2]); }); changed(); again(); };
+  const kind = el('select', {'aria-label': '동작', onchange: () => {
+    b.action = {none: {kind: 'none'}, app: {kind: 'app'}, hotkey: {kind: 'hotkey', key: 67, ctrl: true}, url: {kind: 'url'}, media: {kind: 'media', value: 'playPause'}}[kind.value];
+    b.action.value ??= ''; b.action.label ??= ''; changed(); again(); }},
+    ...[['none', '없음'], ['app', '앱 실행'], ['hotkey', '단축키'], ['url', '웹사이트'], ['media', '시스템']].map(([v, t]) => el('option', {value: v, selected: a.kind === v}, t)));
+  return el('aside', null, el('h2', null, '모양'), row('이름', title), row('아이콘', el('button', {onclick: () => pickIcon(b)}, '고르기…')),
+    row('색', el('div', {style: 'display:flex;gap:8px'}, well, code)), row('순서', el('div.line', null, el('button', {disabled: at === 0, onclick: () => shift(-1)}, '앞으로'), el('button', {disabled: at === list.length - 1, onclick: () => shift(1)}, '뒤로'))),
+    el('hr'), el('h2', null, '누르면'), row('동작', kind), ...detail(b, again), el('hr'),
+    el('button', {disabled: a.kind === 'none', onclick: () => send({t: 'test', action: b.action})}, 'PC에서 실행해 보기'),
+    el('button.bad', {onclick: () => { list.splice(list.indexOf(b), 1); chosen = null; changed(); drawMain(); }}, '버튼 삭제'));
+}
+function detail(b, again) {
+  const a = b.action;
+  if (a.kind === 'app') return [row('앱', el('button', {onclick: () => pickApp(b)}, a.label || (a.value ? a.value.split('\\').pop() : '고르기…')))];
+  if (a.kind === 'url') { const i = el('input', {type: 'text', value: a.value, 'aria-label': '주소', placeholder: 'youtube.com', oninput: () => { a.value = i.value; changed(); }}); return [row('주소', i)]; }
+  if (a.kind === 'media') { const s = el('select', {'aria-label': '기능', onchange: () => { a.value = s.value; changed(); }}, ...Object.entries(MEDIA).map(([v, t]) => el('option', {value: v, selected: a.value === v}, t))); return [row('기능', s)]; }
+  if (a.kind !== 'hotkey') return [];
+  const rec = el('button', {onclick: () => stopRecording ? stopRecording() : record()}, comboName(a));
+  function record() {
+    rec.textContent = '키를 누르세요…';
+    const down = e => {
+      e.preventDefault(); e.stopPropagation(); const k = KEYS.find(k => k[2] === e.code || k[2] === 'Enter' && e.code === 'NumpadEnter'); if (!k) return;
+      Object.assign(a, {key: k[0], ctrl: e.ctrlKey, alt: e.altKey, shift: e.shiftKey, win: e.metaKey}); stopRecording(); changed(); again();
+    };
+    addEventListener('keydown', down, true);
+    stopRecording = () => { removeEventListener('keydown', down, true); stopRecording = null; rec.textContent = comboName(a); };
+  }
+  const sel = el('select', {'aria-label': '키', onchange: () => { a.key = +sel.value; changed(); again(); }}, ...(KEYS.some(k => k[0] === a.key) ? [] : [el('option', {value: a.key, selected: true}, '키 ' + a.key)]), ...KEYS.map(k => el('option', {value: k[0], selected: a.key === k[0]}, k[1])));
+  return [row('단축키', rec), el('div.line', null, ...[['ctrl', 'Ctrl'], ['alt', 'Alt'], ['shift', 'Shift'], ['win', 'Win']].map(([k, t]) => el('button', {'aria-pressed': String(!!a[k]), onclick: () => { a[k] = !a[k]; changed(); again(); }}, t))), row('키', sel),
+    el('p.dim', null, 'Win 키가 들어간 단축키는 위 버튼과 목록으로 정하세요.')];
+}
+
+/* Apps */
+let apps = null, showApps = null, pickFor = null;
+function pickApp(b) {
+  pickFor = b.id; if (!apps) send({t: 'apps'});
+  const list = el('div.apps'), find = el('input', {type: 'search', placeholder: '앱 이름', 'aria-label': '앱 찾기', oninput: () => showApps()});
+  showApps = () => {
+    const q = find.value.trim().toLowerCase(), hit = apps?.filter(x => x.name.toLowerCase().includes(q));
+    list.replaceChildren(...!hit ? [el('p.fill', null, '앱을 찾는 중')] : hit.length ? hit.map(x => el('button', {onclick: () => { send({t: 'pick', path: x.path, name: x.name}); $('lib').close(); }}, x.name)) : [el('p.fill', null, '맞는 앱이 없어요. 아래에서 파일로 골라 보세요.')]);
+  };
+  open(el('h2', null, '실행할 앱'), find, list, el('div.end', null, el('button', {onclick: () => { send({t: 'browse'}); $('lib').close(); }}, '파일에서 고르기…'), el('button', {onclick: () => $('lib').close()}, '닫기'))); showApps(); find.focus();
+}
+function picked(app) {
+  const b = deck.pages.flatMap(p => p.buttons).find(b => b.id === pickFor); if (!b) return;
+  const name = apps?.find(x => x.path === app.path)?.name || app.name;
+  b.action = {kind: 'app', value: app.path, label: name}; if (app.icon) b.icon = {kind: 'image', value: app.icon}; if (b.title === '새 버튼') b.title = name;
+  refresh(b); if (chosen === b.id) choose(b.id);
+}
+function open(...c) { $('lib').firstElementChild.replaceChildren(...c); $('lib').showModal(); }
+$('lib').firstElementChild.onsubmit = e => e.preventDefault();
+
+/* Icons */
+const SETS = [['solar', 'Solar'], ['withicons-sticker', '스티커'], ['pixelarticons', '픽셀'], ['vadivam', 'Vadivam']];
+const STYLES = {linear: '선', 'line-duotone': '두 톤 선', broken: '끊긴 선', outline: '윤곽', bold: '채움', 'bold-duotone': '두 톤 채움', regular: '기본', sharp: '각진', solid: '채움'};
+const STAR = '<path fill="currentColor" d="M9.15316 5.40838C10.4198 3.13613 11.0531 2 12 2C12.9469 2 13.5802 3.13612 14.8468 5.40837L15.1745 5.99623C15.5345 6.64193 15.7144 6.96479 15.9951 7.17781C16.2757 7.39083 16.6251 7.4699 17.3241 7.62805L17.9605 7.77203C20.4201 8.32856 21.65 8.60682 21.9426 9.54773C22.2352 10.4886 21.3968 11.4691 19.7199 13.4299L19.2861 13.9372C18.8096 14.4944 18.5713 14.773 18.4641 15.1177C18.357 15.4624 18.393 15.8341 18.465 16.5776L18.5306 17.2544C18.7841 19.8706 18.9109 21.1787 18.1449 21.7602C17.3788 22.3417 16.2273 21.8115 13.9243 20.7512L13.3285 20.4768C12.6741 20.1755 12.3469 20.0248 12 20.0248C11.6531 20.0248 11.3259 20.1755 10.6715 20.4768L10.0757 20.7512C7.77268 21.8115 6.62118 22.3417 5.85515 21.7602C5.08912 21.1787 5.21588 19.8706 5.4694 17.2544L5.53498 16.5776C5.60703 15.8341 5.64305 15.4624 5.53586 15.1177C5.42868 14.773 5.19043 14.4944 4.71392 13.9372L4.2801 13.4299C2.60325 11.4691 1.76482 10.4886 2.05742 9.54773C2.35002 8.60682 3.57986 8.32856 6.03954 7.77203L6.67589 7.62805C7.37485 7.4699 7.72433 7.39083 8.00494 7.17781C8.28555 6.96479 8.46553 6.64194 8.82547 5.99623L9.15316 5.40838Z"/>';
+const WORDS = {"집":["home","house"],"홈":["home","house"],"별":["star"],"하트":["heart"],"좋아요":["like","heart","thumb"],"설정":["settings","gear","cog"],"검색":["search","magnifer","magnifier"],"돋보기":["magnifer","magnifier","search"],"음악":["music"],"노래":["music"],"재생":["play"],"정지":["stop","pause"],"일시정지":["pause"],"녹화":["record"],"소리":["volume","sound","speaker"],"볼륨":["volume"],"음소거":["mute","volume"],"스피커":["speaker","volume"],"마이크":["microphone","mic"],"헤드폰":["headphones","headphone"],"카메라":["camera"],"사진":["photo","image","gallery","camera"],"비디오":["video","videocamera"],"영상":["video","videocamera"],"영화":["clapperboard","movie","film"],"화면":["monitor","screen","display"],"모니터":["monitor"],"컴퓨터":["monitor","laptop","computer"],"노트북":["laptop"],"키보드":["keyboard"],"마우스":["mouse"],"폰":["phone","smartphone"],"전화":["phone","call"],"아이폰":["smartphone","iphone","phone"],"프린터":["printer"],"배터리":["battery"],"와이파이":["wifi","wi"],"블루투스":["bluetooth"],"인터넷":["globe","global","wifi"],"지구":["globe","global","earth"],"링크":["link"],"메일":["mail","letter","inbox","email"],"편지":["letter","mail"],"메시지":["message","chat"],"채팅":["chat","message","dialog"],"알림":["bell","notification"],"종":["bell"],"달력":["calendar"],"캘린더":["calendar"],"일정":["calendar"],"시계":["clock","watch"],"시간":["clock"],"알람":["alarm"],"타이머":["timer","stopwatch"],"파일":["file","document"],"문서":["document","file"],"폴더":["folder"],"메모":["note","notes"],"노트":["notebook","note"],"저장":["save","diskette","download"],"복사":["copy"],"붙여넣기":["clipboard","paste"],"잘라내기":["scissors","cut"],"가위":["scissors"],"삭제":["trash","delete"],"휴지통":["trash","bin"],"편집":["edit","pen","pencil"],"펜":["pen"],"연필":["pencil","pen"],"추가":["add","plus"],"더하기":["plus","add"],"빼기":["minus"],"닫기":["close","x"],"확인":["check"],"체크":["check"],"취소":["cancel","close","undo"],"되돌리기":["undo"],"새로고침":["refresh","restart","reload"],"다운로드":["download"],"업로드":["upload"],"공유":["share"],"잠금":["lock"],"자물쇠":["lock"],"열쇠":["key"],"비밀번호":["password","key"],"보안":["shield","security"],"방패":["shield"],"전원":["power"],"번개":["bolt","lightning","zap"],"불":["fire","flame"],"전구":["lightbulb","bulb","lamp"],"조명":["lamp","lightbulb"],"해":["sun"],"태양":["sun"],"달":["moon"],"구름":["cloud"],"비":["rain","umbrella"],"눈":["eye","snowflake"],"날씨":["weather","cloud","sun"],"사람":["user","people"],"사용자":["user"],"친구":["users","user"],"웃음":["smile"],"얼굴":["face","smile"],"손":["hand"],"게임":["gamepad","game"],"주사위":["dice"],"트로피":["trophy","cup"],"왕관":["crown"],"선물":["gift"],"로켓":["rocket"],"코드":["code"],"터미널":["terminal","command"],"버그":["bug"],"데이터":["database","server"],"서버":["server"],"로봇":["robot","bot"],"차트":["chart","graph"],"그래프":["chart","graph"],"돈":["money","dollar","wallet"],"지갑":["wallet"],"카드":["card"],"쇼핑":["cart","bag","shop"],"장바구니":["cart"],"가방":["bag","suitcase","briefcase"],"회사":["buildings","building","briefcase"],"지도":["map"],"위치":["location","pin","map"],"자동차":["car"],"버스":["bus"],"비행기":["plane","airplane"],"자전거":["bicycle","bike","bicycling"],"커피":["coffee","cup","tea"],"음식":["food","fork","chef"],"책":["book"],"학교":["school","square-academic","graduation"],"고양이":["cat"],"강아지":["dog"],"동물":["paw","cat","dog"],"꽃":["flower"],"나무":["tree"],"잎":["leaf"],"그림":["palette","paint","gallery"],"붓":["brush","paint"],"색":["palette","color"],"화살표":["arrow"],"위":["up"],"아래":["down"],"왼쪽":["left"],"오른쪽":["right"],"약":["pill","medical"],"병원":["hospital","medical"],"운동":["dumbbell"],"망치":["hammer"],"도구":["tool","wrench","hammer"]};
+let icons = null, setId = 'solar', style = 'bold';
+function english(w) {
+  if (w === 'home' || w === 'house') return ['home', 'house'];
+  if (!/[\u1100-\uffff]/.test(w)) return [w];
+  const hit = WORDS[w] || Object.entries(WORDS).filter(([k]) => k.startsWith(w) || w.startsWith(k)).flatMap(([, v]) => v);
+  return hit.length ? hit : [w];
+}
+/* Every word has to match; exact names come first, then names, then aliases and categories. */
+function search(set, st, query) {
+  const pool = set.icons.filter(i => i[1] === st), words = query.toLowerCase().normalize('NFC').split(/[ -]+/).filter(Boolean).map(english);
+  if (!words.length) return pool;
+  const score = ([n, , cat, alias], opts) => { const parts = n.split('-'); return Math.min(...opts.map(o => n === o ? 0 : parts.includes(o) ? 1 : parts.some(p => p.startsWith(o)) ? 2 : alias.some(a => a.toLowerCase().includes(o)) ? 3 : n.includes(o) ? 4 : cat.toLowerCase().includes(o) ? 5 : Infinity)); };
+  return pool.map(i => [words.reduce((s, o) => s + score(i, o), 0), i]).filter(x => x[0] < Infinity).sort((a, b) => a[0] - b[0] || a[1][0].length - b[1][0].length || (a[1][0] < b[1][0] ? -1 : 1)).map(x => x[1]);
+}
+async function pickIcon(b) {
+  const box = el('div.icons'), tabs = el('div.seg', {role: 'group', 'aria-label': '종류'}), find = el('input', {type: 'search', placeholder: '검색: 음악, 카메라, home…', 'aria-label': '아이콘 찾기', oninput: () => show()});
+  const styles = el('select', {'aria-label': '스타일', style: 'width:auto', onchange: () => { style = styles.value; show(); }});
+  const emoji = el('input', {type: 'text', placeholder: '이모지 붙여넣기 😀', 'aria-label': '이모지', oninput: () => { const last = [...new Intl.Segmenter('ko', {granularity: 'grapheme'}).segment(emoji.value.trim())].pop(); if (last) use({kind: 'emoji', value: last.segment}); }});
+  const use = icon => { b.icon = icon; refresh(b); };
+  open(el('h2', null, '아이콘'), tabs, el('div', {style: 'display:flex;gap:8px'}, find, styles), box, emoji,
+    el('div', {style: 'display:flex;justify-content:space-between;align-items:center;gap:12px'}, el('span.dim', {style: 'font-size:12px'}, 'Solar © 480 Design (CC BY 4.0, 수정됨) 외 ', el('button.link', {onclick: license}, '라이선스 보기')), el('button.main', {onclick: () => $('lib').close()}, '완료')));
+  box.append(el('p.fill', null, '아이콘을 불러오는 중'));
+  try { icons ??= (await (await fetch('/icons.json')).json()).sets; } catch { box.replaceChildren(el('p.fill', null, '아이콘을 불러오지 못했어요')); return; }
+  let found = [], shown = 0;
+  const ink = matchMedia('(prefers-color-scheme:dark)').matches ? '#fff' : '#191b20';
+  const more = () => { const multi = icons.find(s => s.id === setId).multicolor;
+    box.append(...found.slice(shown, shown += 160).map(i => { const k = el('button', {title: i[0], 'aria-label': i[0], 'aria-pressed': String(b.icon.value === i[4]), onclick: () => { use({kind: 'svg', value: i[4], multicolor: multi}); box.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed', 'false'); k.setAttribute('aria-pressed', 'true'); }}, el('img', {alt: '', src: drawing(i[4], ink)})); return k; })); };
+  const show = () => {
+    const set = icons.find(s => s.id === setId), st = set.styles.includes(style) ? style : set.styles[0];
+    styles.hidden = set.styles.length < 2; styles.replaceChildren(...set.styles.map(s => el('option', {value: s, selected: s === st}, STYLES[s] || s)));
+    tabs.replaceChildren(...SETS.map(([id, t]) => el('button', {'aria-pressed': String(id === setId), onclick: () => { setId = id; show(); }}, t)));
+    found = search(set, st, find.value); shown = 0; box.replaceChildren(); box.scrollTop = 0; found.length ? more() : box.append(el('p.fill', null, '맞는 아이콘이 없어요. 영어 단어로도 찾아 보세요.'));
+  };
+  box.onscroll = () => { if (shown < found.length && box.scrollTop + box.clientHeight > box.scrollHeight - 200) more(); };
+  show(); find.focus();
+}
+async function license() {
+  const text = await (await fetch('/license')).text();
+  open2(el('h2', null, '아이콘 라이선스'), el('pre', {style: 'white-space:pre-wrap;max-height:380px;overflow:auto;font-size:12px;user-select:text'}, text));
+}
+function open2(...c) { const d = el('dialog', {onclose: () => d.remove()}, ...c, el('div.end', null, el('button', {onclick: () => d.close()}, '닫기'))); document.body.append(d); d.showModal(); }
+connect();
+</script></html>

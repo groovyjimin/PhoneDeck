@@ -9,6 +9,8 @@ final class AppModel: ObservableObject {
     @Published var config: DeckConfig { didSet { if config != oldValue { scheduleSave() } } }
     @Published private(set) var serverState: DeckServer.State = .stopped
     @Published private(set) var phones = 0
+    /// Six digits that connect a phone, while they work.
+    @Published private(set) var code: (code: String, until: Date)?
     @Published private(set) var watching = 0
     @Published private(set) var canCapture = CGPreflightScreenCaptureAccess()
     @Published private(set) var canControl = AXIsProcessTrusted()
@@ -64,6 +66,7 @@ final class AppModel: ObservableObject {
 
     private func connectCallbacks() {
         server.onState = { [weak self] state in Task { @MainActor in self?.serverState = state } }
+        server.onCode = { [weak self] code in DispatchQueue.main.async { self?.code = code } }
         server.onClients = { [weak self] phones, watching in
             DispatchQueue.main.async {
                 guard let self else { return }
@@ -116,7 +119,7 @@ final class AppModel: ObservableObject {
                 try InputPoster.type(delete: delete, text: text)
             case .scroll(let x, let y, let dx, let dy):
                 try InputPoster.scroll(x: x, y: y, dx: dx, dy: dy)
-            case .auth, .screen, .ack: break
+            case .auth, .pair, .pairCheck, .screen, .ack: break
             }
         } catch {
             let dial: String? = switch message {
@@ -174,6 +177,7 @@ final class AppModel: ObservableObject {
 
     func resetPairing() {
         config.token = Auth.randomHex(bytes: 32)
+        server.withdrawCode()
         server.setToken(config.token)
         flush()
     }
@@ -192,8 +196,20 @@ final class AppModel: ObservableObject {
             let name = String(cString: i.ifa_name), ip = String(cString: host)
             if name.hasPrefix("en"), LocalNetwork.isPrivateIPv4(ip), !ip.hasPrefix("169.254") { found.append((name, ip)) }
         }
-        return found.min { $0.0 < $1.0 }?.1
+        // With a cable and Wi-Fi both in use, the phone has to reach the one that leads to the router.
+        let global = SCDynamicStoreCopyValue(nil, "State:/Network/Global/IPv4" as CFString) as? [String: Any]
+        let main = global?["PrimaryInterface"] as? String
+        return (found.first { $0.0 == main } ?? found.min { $0.0 < $1.0 })?.1
     }
+
+    /// What to type on the phone before the digits.
+    var address: String? {
+        guard case .ready(let port) = serverState, let host = ipAddress ?? hostName else { return nil }
+        return "http://\(host):\(port)"
+    }
+
+    func offerCode() { server.offerCode() }
+    func withdrawCode() { server.withdrawCode() }
 
     func pairingURL(useIP: Bool) -> String? {
         guard case .ready(let port) = serverState,

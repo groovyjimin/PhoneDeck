@@ -120,6 +120,9 @@ public enum WebSocket {
 public enum ClientMessage: Equatable, Sendable {
     /// `version` is that of the page the phone has open; pages before 1.2.1 send none.
     case auth(mac: String, version: String?)
+    /// Connecting with six digits: the phone's public value, then its proof that it knows them. See `Pairing`.
+    case pair(a: String, version: String?)
+    case pairCheck(mac: String)
     case press(UUID)
     case screen(on: Bool)
     case ack
@@ -136,7 +139,7 @@ public enum ClientMessage: Equatable, Sendable {
 
     private struct Raw: Decodable {
         var t: String
-        var mac: String?, v: String?, id: UUID?, on: Bool?, right: Bool?, count: Int?
+        var mac: String?, v: String?, a: String?, id: UUID?, on: Bool?, right: Bool?, count: Int?
         var x: Double?, y: Double?, dx: Double?, dy: Double?, n: Int?, del: Int?, text: String?, set: Double?
     }
 
@@ -146,6 +149,8 @@ public enum ClientMessage: Equatable, Sendable {
         func delta(_ v: Double?) -> Double { min(max(v ?? 0, -1), 1) }
         switch r.t {
         case "auth": return r.mac.map { .auth(mac: $0, version: r.v) }
+        case "pair": return r.a.map { .pair(a: $0, version: r.v) }
+        case "pairCheck": return r.mac.map { .pairCheck(mac: $0) }
         case "press": return r.id.map { .press($0) }
         case "screen": return r.on.map { .screen(on: $0) }
         case "ack": return .ack

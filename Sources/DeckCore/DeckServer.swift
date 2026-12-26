@@ -12,6 +12,8 @@ public final class DeckServer: @unchecked Sendable {
     /// (connected, watching the screen)
     public var onClients: ((Int, Int) -> Void)?
     public var onState: ((State) -> Void)?
+    /// The digits to show and when they stop working. Nil once they were used, ran out or were guessed at too often.
+    public var onCode: (((code: String, until: Date)?) -> Void)?
 
     private final class Client {
         let id = UUID()
@@ -20,6 +22,8 @@ public final class DeckServer: @unchecked Sendable {
         var decoder: WebSocket.Decoder?
         var nonce = ""
         var authed = false
+        /// Shared with a phone that is connecting with digits, until it proves that it knew them.
+        var pairKey: (key: String, code: String)?
         /// Has a page open from before pages could renew themselves.
         var outdated = false
         var watching = false
@@ -34,6 +38,7 @@ public final class DeckServer: @unchecked Sendable {
     /// Nil when the page does not carry its version.
     private let version: String?
     private var token: String
+    private var offer: (code: String, tries: Int)?
     private var layout = ""
     private var background = ""
     private var listener: NWListener?
@@ -107,6 +112,22 @@ public final class DeckServer: @unchecked Sendable {
     public func setToken(_ new: String) {
         queue.async { [self] in token = new; dropAll() }
     }
+
+    /// Lets one phone connect with six new digits for two minutes. Earlier digits stop working.
+    public func offerCode() {
+        queue.async { [self] in
+            let code = Pairing.newCode()
+            offer = (code, Pairing.maxTries)
+            onCode?((code, Date(timeIntervalSinceNow: Pairing.lifetime)))
+            queue.asyncAfter(deadline: .now() + Pairing.lifetime) { [weak self] in
+                if self?.offer?.code == code { self?.endOffer() }
+            }
+        }
+    }
+
+    public func withdrawCode() { queue.async { [self] in if offer != nil { endOffer() } } }
+
+    private func endOffer() { offer = nil; onCode?(nil) }
 
     public func setLayout(_ json: String) {
         queue.async { [self] in
@@ -248,6 +269,11 @@ public final class DeckServer: @unchecked Sendable {
     private func handle(_ data: Data, from c: Client) {
         guard let message = ClientMessage.decode(data) else { return }
         guard c.authed else {
+            switch message {
+            case .pair(let a, let opened): return pair(c, a, opened)
+            case .pairCheck(let mac): return finishPairing(c, mac)
+            default: break
+            }
             guard case .auth(let mac, let opened) = message, Auth.verify(mac, token: token, nonce: c.nonce) else {
                 let bye = WebSocket.encode(.text, Data(#"{"t":"denied"}"#.utf8))
                 c.connection.send(content: bye, completion: .contentProcessed { [weak self, weak c] _ in
@@ -275,7 +301,7 @@ public final class DeckServer: @unchecked Sendable {
             return
         }
         switch message {
-        case .auth: break
+        case .auth, .pair, .pairCheck: break
         case .ack:
             c.inFlight = max(0, c.inFlight - 1)
             pumpFrame(c)
@@ -289,6 +315,33 @@ public final class DeckServer: @unchecked Sendable {
         default: onEvent?(c.id, message)
         }
     }
+
+    private func pair(_ c: Client, _ a: String, _ opened: String?) {
+        if let version, opened != version { return text(#"{"t":"reload"}"#, to: c) }
+        guard c.pairKey == nil else { return drop(c) } // one guess for each connection
+        guard let offer, offer.tries > 0 else {
+            if offer != nil { endOffer() }
+            return refuse(c, "이 숫자는 이제 쓸 수 없어요. 맥에서 새 숫자를 받아 주세요.")
+        }
+        self.offer?.tries -= 1
+        guard let answer = Pairing.answer(to: a, nonce: c.nonce, code: offer.code) else { return drop(c) }
+        c.pairKey = (answer.key, offer.code)
+        text(#"{"t":"pair","b":"\#(answer.b)"}"#, to: c)
+    }
+
+    private func finishPairing(_ c: Client, _ mac: String) {
+        guard let shared = c.pairKey else { return drop(c) }
+        guard let offer, offer.code == shared.code, Auth.verify(mac, token: shared.key, nonce: "phone") else {
+            if offer?.tries == 0 { endOffer() }
+            return refuse(c, offer == nil ? "이 숫자는 이제 쓸 수 없어요. 맥에서 새 숫자를 받아 주세요."
+                : "숫자가 맞지 않아요. 맥에 보이는 숫자를 확인해 주세요.")
+        }
+        let sealed = Pairing.seal(token, key: shared.key)
+        text(#"{"t":"paired","box":"\#(sealed.box)","mac":"\#(sealed.mac)"}"#, to: c)
+        endOffer()
+    }
+
+    private func refuse(_ c: Client, _ why: String) { text(#"{"t":"pairNo","message":"\#(why)"}"#, to: c) }
 
     private static let renew = "새 버전이 나왔어요. 이 페이지를 닫았다가 다시 열어 주세요"
     /// An old page cannot reload itself, but it can show one large button that says what to do.

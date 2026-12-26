@@ -2,6 +2,7 @@ import Foundation
 
 public enum MediaKey: String, Codable, CaseIterable, Sendable {
     case playPause, next, previous, volumeUp, volumeDown, mute, brightnessUp, brightnessDown
+    case missionControl, previousScreen, nextScreen
 }
 
 public struct KeyCombo: Codable, Equatable, Sendable {

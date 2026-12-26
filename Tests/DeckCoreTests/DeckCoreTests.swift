@@ -1,3 +1,4 @@
+import CryptoKit
 import XCTest
 @testable import DeckCore
 
@@ -36,6 +37,18 @@ final class UnitTests: XCTestCase {
                        "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843")
         XCTAssertFalse(Auth.verify("", token: "a", nonce: "b"))
     }
+    /// Numbers worked out separately in Python, so that the phone, Mac and Windows agree.
+    func testPairingMath() {
+        let nonce = "00112233445566778899aabbccddeeff", a = "71318e0807c971f671e7cffe0fd331bf9cdb29bc7506715289652d1d08636aa53454e829b4546fa7b04b0c218e36d17c1dd3d375e1806ab52f6a0b8ea1b40db7b7a177de35743c24f3fd3beb7aac8cd51ba950a7d8be54bbd311cda1f5bb2ba134146021d31ea932db07e70ce3fbfd5ecf4e6b39a0d98d0c98e17921e12446da5327b08b700bfb832dea890f3f296728aa588cfa180df23ec56c7e6bd0e48878b87833e343e1551a96ae3cd2909689596a737feff5fbb80163a8a91b38be813e33d28b3a23e71e98c124f27e450a8921d4b986cd05b5e480f4024cb34219825ce5cb423e6311d60e1158efc8f238e1cc9133f5cba42d6cfb4c0be7f77f8a3978"
+        let r = Pairing.answer(to: a, nonce: nonce, code: "042917", secret: Array(repeating: 0xF3, count: 32))
+        XCTAssertEqual(r?.b, "30e67af8ee2110d20259444edc44ee4f223f14917c61cd93ffe5eb8fabe9a20826b3c6bb6d639f18c2b1495357ab2c214c5abc3782d237d526cd735e23a6030407055e823a9787628f79d086474e830f4744e9d8818b3b93b3611d98d27ec02ff821cba0e401151306f76c45007d06f39a928a8ce8553e7214b8f01b3dae06f3c069b1ea5c19406090859e506198546374f87848dd05968df61d3aff72f681ab776932a35f7a40feb443e3dc04e83d7b7d381c359a2293af9cbd2db25f0e08d4559793a4402d74a9a1808da1b9426521ce064b38002e46b5c6ab70a66028ed75f75e1122fb0f304e411d26c4eb6fe805783eadb55706075469b69c278b058060")
+        XCTAssertEqual(r?.key, "fa1606ee174a723eb89bd627e0ce487f720ab03c49becf0272ac7dbbd68f6f03")
+        let zero = String(repeating: "0", count: 511), top = "ffffffffffffffffc90fdaa22168c234c4c6628b80dc1cd129024e088a67cc74020bbea63b139b22514a08798e3404ddef9519b3cd3a431b302b0a6df25f14374fe1356d6d51c245e485b576625e7ec6f44c42e9a637ed6b0bff5cb6f406b7edee386bfb5a899fa5ae9f24117c4b1fe649286651ece45b3dc2007cb8a163bf0598da48361c55d39a69163fa8fd24cf5f83655d23dca3ad961c62f356208552bb9ed529077096966d670c354e4abc9804f1746c08ca18217c32905e462e36ce3be39e772c180e86039b2783a2ec07a28fb5c55df06f4c52c9de2bcbf6955817183995497cea956ae515d2261898fa051015728e5a8aacaa68fffffffffffffffe"
+        for bad in [zero + "0", zero + "1", top, "", "12", zero + "G"] {
+            XCTAssertNil(Pairing.answer(to: bad, nonce: nonce, code: "1"))
+        }
+    }
+
     func testPrivateAddresses() {
         for ok in ["10.0.0.1", "192.168.0.4", "172.20.10.2", "127.0.0.1"] { XCTAssertTrue(LocalNetwork.isPrivateIPv4(ok)) }
         for no in ["8.8.8.8", "172.32.0.1", "192.169.0.1", "100.64.0.1", "", "10.0.0"] { XCTAssertFalse(LocalNetwork.isPrivateIPv4(no)) }
@@ -254,6 +267,64 @@ final class ServerTests: XCTestCase {
         server.setBackground(#"{"t":"background","img":"x"}"#)
         let changed = try await json(s)["img"] as? String
         XCTAssertEqual(changed, "x")
+    }
+    /// What the phone page does: returns the last answer, and the key when the digits were right.
+    func pair(_ code: String) async throws -> (String, String?) {
+        let s = socket(), nonce = try await json(s)["nonce"] as! String
+        let x = [UInt8](repeating: 7, count: 32), a = Pairing.generator(nonce: nonce, code: code).power(x).hex
+        try await s.send(.string(#"{"t":"pair","a":"\#(a)"}"#))
+        let first = try await json(s)
+        guard let b = first["b"] as? String else { return (first["t"] as! String, nil) }
+        let z = Big(hex: b)!.power(x).hex
+        let key = SHA256.hash(data: Data("PhoneDeck 1|\(nonce)|\(a)|\(b)|\(z)".utf8)).map { String(format: "%02x", $0) }.joined()
+        try await s.send(.string(#"{"t":"pairCheck","mac":"\#(Auth.response(token: key, nonce: "phone"))"}"#))
+        let last = try await json(s), kind = last["t"] as! String
+        guard let box = last["box"] as? String else { return (kind, nil) }
+        XCTAssertEqual(last["mac"] as? String, Auth.response(token: key, nonce: "computer|" + box))
+        XCTAssertFalse(box.contains(token))
+        // Sealing twice gives the text back.
+        let bytes = stride(from: 0, to: box.count, by: 2).map { UInt8(box.dropFirst($0).prefix(2), radix: 16)! }
+        let mask = (0...2).flatMap { HMAC<SHA256>.authenticationCode(for: Data("box\($0)".utf8), using: SymmetricKey(data: Data(key.utf8))) }
+        return (kind, String(decoding: zip(bytes, mask).map { $0 ^ $1 }, as: UTF8.self))
+    }
+    func offer() async -> String {
+        let shown = expectation(description: "code")
+        var code = ""
+        server.onCode = { if let c = $0?.code { code = c; shown.fulfill() } }
+        server.offerCode()
+        await fulfillment(of: [shown], timeout: 3)
+        server.onCode = nil
+        return code
+    }
+    func testDigitsConnectOnce() async throws {
+        let none = try await pair("123456")
+        XCTAssertEqual(none.0, "pairNo")
+        let code = await offer()
+        XCTAssertEqual(code.count, 6)
+        let good = try await pair(code)
+        XCTAssertEqual(good.0, "paired")
+        XCTAssertEqual(good.1, token)
+        let again = try await pair(code)
+        XCTAssertEqual(again.0, "pairNo")
+    }
+    func testDigitsStopAfterFiveWrongGuesses() async throws {
+        let code = await offer(), wrong = code == "000000" ? "000001" : "000000"
+        let ended = expectation(description: "ended")
+        server.onCode = { if $0 == nil { ended.fulfill() } }
+        for _ in 0..<5 { let r = try await pair(wrong); XCTAssertEqual(r.0, "pairNo") }
+        await fulfillment(of: [ended], timeout: 3)
+        let late = try await pair(code)
+        XCTAssertEqual(late.0, "pairNo")
+    }
+    func testNewDigitsReplaceOldOnesAndCanBeWithdrawn() async throws {
+        let old = await offer()
+        var new = await offer()
+        if new == old { new = await offer() }
+        let first = try await pair(old)
+        XCTAssertEqual(first.0, "pairNo")
+        server.withdrawCode()
+        let second = try await pair(new)
+        XCTAssertEqual(second.0, "pairNo")
     }
     func testNewTokenDisconnects() async throws {
         let s = try await login()

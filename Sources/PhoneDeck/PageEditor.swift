@@ -294,6 +294,9 @@ extension MediaKey {
         case .brightnessUp: "화면 밝게"
         case .brightnessDown: "화면 어둡게"
         case .mute: "음소거"
+        case .missionControl: "Mission Control"
+        case .previousScreen: "이전 화면"
+        case .nextScreen: "다음 화면"
         }
     }
 }
