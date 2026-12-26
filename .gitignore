@@ -1,0 +1,13 @@
+.build/
+dist/
+bin/
+obj/
+.DS_Store
+.claude/
+# Settings, keys and certificates never belong here.
+config*.json
+*.p12
+*.pem
+*.key
+*.cer
+.env*
