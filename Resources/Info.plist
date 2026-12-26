@@ -1,18 +1,34 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict>
-<key>CFBundleIdentifier</key><string>local.phonedeck.app</string>
-<key>CFBundleName</key><string>PhoneDeck</string>
-<key>CFBundleExecutable</key><string>PhoneDeck</string>
-<key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleIconFile</key><string>AppIcon</string>
-<key>CFBundleShortVersionString</key><string>1.4.1</string>
-<key>CFBundleVersion</key><string>10</string>
-<key>UpdateSource</key><string>https://github.com/groovyjimin/PhoneDeck</string>
-<key>CFBundleDevelopmentRegion</key><string>ko</string>
-<key>LSMinimumSystemVersion</key><string>14.0</string>
-<key>LSUIElement</key><true/>
-<key>LSMultipleInstancesProhibited</key><true/>
-<key>NSHighResolutionCapable</key><true/>
-<key>NSLocalNetworkUsageDescription</key><string>같은 공유기에 연결된 휴대폰이 이 맥에 연결할 수 있게 해요.</string>
-</dict></plist>
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>ko</string>
+	<key>CFBundleExecutable</key>
+	<string>PhoneDeck</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>CFBundleIdentifier</key>
+	<string>local.phonedeck.app</string>
+	<key>CFBundleName</key>
+	<string>PhoneDeck</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.4.2</string>
+	<key>CFBundleVersion</key>
+	<string>11</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>14.0</string>
+	<key>LSMultipleInstancesProhibited</key>
+	<true/>
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>같은 공유기에 연결된 휴대폰이 이 맥에 연결할 수 있게 해요.</string>
+	<key>UpdateSource</key>
+	<string>https://github.com/groovyjimin/PhoneDeck</string>
+</dict>
+</plist>
