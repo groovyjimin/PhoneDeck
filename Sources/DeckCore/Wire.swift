@@ -117,6 +117,9 @@ public enum WebSocket {
     }
 }
 
+/// What macOS may be keeping from PhoneDeck. A phone can ask to open the setting, never to change it.
+public enum Need: String, Sendable { case control, capture }
+
 public enum ClientMessage: Equatable, Sendable {
     /// `version` is that of the page the phone has open; pages before 1.2.1 send none.
     case auth(mac: String, version: String?)
@@ -137,10 +140,13 @@ public enum ClientMessage: Equatable, Sendable {
     case volume(set: Double?)
     case brightness(set: Double?)
 
+    /// Opens the setting for something macOS has refused, on the computer.
+    case allow(Need)
+
     private struct Raw: Decodable {
         var t: String
         var mac: String?, v: String?, a: String?, id: UUID?, on: Bool?, right: Bool?, count: Int?
-        var x: Double?, y: Double?, dx: Double?, dy: Double?, n: Int?, del: Int?, text: String?, set: Double?
+        var x: Double?, y: Double?, dx: Double?, dy: Double?, n: Int?, del: Int?, text: String?, set: Double?, key: String?
     }
 
     public static func decode(_ data: Data) -> ClientMessage? {
@@ -154,6 +160,7 @@ public enum ClientMessage: Equatable, Sendable {
         case "press": return r.id.map { .press($0) }
         case "screen": return r.on.map { .screen(on: $0) }
         case "ack": return .ack
+        case "allow": return r.key.flatMap(Need.init).map { .allow($0) }
         case "click":
             guard let x = r.x, let y = r.y else { return nil }
             return .click(x: unit(x), y: unit(y), right: r.right ?? false, count: min(max(r.count ?? 1, 1), 3))

@@ -1,9 +1,9 @@
 import AppKit
+import DeckCore
 import SwiftUI
 
-enum Permission: String {
-    case control, capture
-
+typealias Permission = Need
+extension Need {
     var title: String { self == .control ? "손쉬운 사용" : "화면 기록" }
     var service: String { self == .control ? "Accessibility" : "ScreenCapture" }
     var settingsURL: URL {

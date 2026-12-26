@@ -8,6 +8,11 @@ final class UnitTests: XCTestCase {
         return [(fin ? 0x80 : 0) | op, 0x80 | UInt8(body.count)] + m + body.enumerated().map { $1 ^ m[$0 & 3] }
     }
 
+    func testPhonesCanOnlyAskForKnownPermissions() {
+        XCTAssertEqual(ClientMessage.decode(Data(#"{"t":"allow","key":"capture"}"#.utf8)), .allow(.capture))
+        for bad in [#"{"t":"allow"}"#, #"{"t":"allow","key":""}"#, #"{"t":"allow","key":"file:///etc"}"#] { XCTAssertNil(ClientMessage.decode(Data(bad.utf8))) }
+    }
+
     func testVersions() {
         XCTAssertTrue(AppVersion("1.9.0")! < AppVersion("1.10.0")! && AppVersion("1.4.0")! < AppVersion("2.0.0")!)
         XCTAssertFalse(AppVersion("1.4.0")! < AppVersion("1.4.0")!)

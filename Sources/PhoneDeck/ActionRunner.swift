@@ -3,8 +3,10 @@ import DeckCore
 
 struct ActionError: LocalizedError {
     var errorDescription: String?
-    init(_ text: String) { errorDescription = text }
-    static let accessibility = ActionError("맥에서 '손쉬운 사용' 권한을 허용해 주세요")
+    /// The permission that was missing, so that the phone can offer to open its setting.
+    var need: Need?
+    init(_ text: String, need: Need? = nil) { errorDescription = text; self.need = need }
+    static let accessibility = ActionError("맥의 '손쉬운 사용'이 허용되지 않았어요", need: .control)
 }
 
 @MainActor

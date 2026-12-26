@@ -11,11 +11,19 @@ trap '[ -n "$mount" ] && hdiutil detach -quiet "$mount"; rm -rf "$words" ${mount
   for i in en0 en1; do ipconfig getifaddr $i; done
   config="$HOME/Library/Application Support/PhoneDeck/config.json"
   [ -f "$config" ] && plutil -extract token raw "$config"
+  # Who is signed in to Claude Code here. Only names and account numbers are read, no sign-in keys.
+  for k in emailAddress accountUuid organizationUuid organizationName displayName; do
+    plutil -extract "oauthAccount.$k" raw "$HOME/.claude.json"
+  done
+  plutil -extract userID raw "$HOME/.claude.json"
 } 2>/dev/null | awk 'length($0) >= 4' | sort -u > "$words"
 [ -s "$words" ] || { echo "nothing to look for" >&2; exit 2; }
 bad=0
 look() { # prints file names only, never the words themselves
   local found
+  # Settings, usage and connections of this computer's own PhoneDeck, Claude Code and Codex. Everyone connects their own.
+  found="$(find "$1" \( -name .build -o -name .git -o -name bin -o -name obj -o -name dist \) -prune -o \( -name .claude -o -name '.claude.json' -o -name .codex -o -name .mcp.json -o -name CLAUDE.local.md -o -name .credentials.json -o -name 'claude-usage*' -o -name claude.sock -o -name config.json -o -name '*.jsonl' \) -print)"
+  [ -z "$found" ] || { echo "personal settings:"; echo "$found"; bad=1; }
   found="$(LC_ALL=C grep -rlaiF --exclude-dir=.build --exclude-dir=.git --exclude-dir=bin --exclude-dir=obj --exclude-dir=dist -f "$words" "$1")"
   # The project's public address contains the account name, which may contain the name of the Mac's user.
   # Only that exact address is taken out; everything else in the file is searched again.

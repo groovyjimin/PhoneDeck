@@ -80,7 +80,10 @@ final class AppModel: ObservableObject {
             DispatchQueue.main.async { self?.handle(message, from: client) }
         }
         streamer.onFrame = { [server] in server.sendFrame($0) }
-        streamer.onError = { [server] in server.tellWatchers(Self.json(["t": "screenError", "message": $0])) }
+        streamer.onError = { [server] text, need in
+            var m: [String: Any] = ["t": "screenError", "message": text]; m["allow"] = need?.rawValue
+            server.tellWatchers(Self.json(m))
+        }
     }
 
     private func handle(_ message: ClientMessage, from client: DeckServer.ClientID) {
@@ -94,7 +97,7 @@ final class AppModel: ObservableObject {
                         try await ActionRunner.run(button.action)
                     } catch {
                         reply["ok"] = false
-                        reply["message"] = error.localizedDescription
+                        reply["message"] = error.localizedDescription; reply["allow"] = (error as? ActionError)?.need?.rawValue
                     }
                     server.reply(Self.json(reply), to: client)
                 }
@@ -119,6 +122,7 @@ final class AppModel: ObservableObject {
                 try InputPoster.type(delete: delete, text: text)
             case .scroll(let x, let y, let dx, let dy):
                 try InputPoster.scroll(x: x, y: y, dx: dx, dy: dy)
+            case .allow(let need): if !need.granted { PermissionHelper.ask(need) }
             case .auth, .pair, .pairCheck, .screen, .ack: break
             }
         } catch {
@@ -128,7 +132,8 @@ final class AppModel: ObservableObject {
             default: nil
             }
             if let dial { return server.reply(Self.json(["t": dial, "message": error.localizedDescription]), to: client) }
-            server.reply(Self.json(["t": "error", "message": error.localizedDescription]), to: client)
+            var m: [String: Any] = ["t": "error", "message": error.localizedDescription]; m["allow"] = (error as? ActionError)?.need?.rawValue
+            server.reply(Self.json(m), to: client)
         }
     }
 

@@ -21,12 +21,12 @@ button{font:inherit;color:inherit;border:0;background:none;touch-action:manipula
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #app{position:fixed;inset:0;display:flex;flex-direction:column}
 main{flex:1;min-height:0;min-width:0;position:relative}
-nav{display:flex;justify-content:center;padding:8px var(--r) max(12px,var(--b)) var(--l)}
+nav{display:flex;justify-content:center;padding:4px var(--r) max(8px,var(--b)) var(--l)}
 #tabs{position:relative;display:grid;grid-template-columns:1fr 1fr;width:216px;padding:4px;border-radius:32px;background:var(--fill)}
 #tabs::before{content:"";position:absolute;left:4px;top:4px;width:calc(50% - 4px);height:calc(100% - 8px);border-radius:28px;
   background:#3a3a3c;transition:transform .45s var(--ease)}
 #tabs.two::before{transform:translateX(100%)}
-#tabs button{position:relative;height:50px;border-radius:28px;color:var(--dim);font-size:11px;font-weight:600;
+#tabs button{position:relative;height:42px;border-radius:28px;color:var(--dim);font-size:11px;font-weight:600;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:color .25s,transform .4s var(--spring)}
 #tabs button:active{transform:scale(.92);transition-duration:.25s,.08s}
 #tabs button[aria-selected=true]{color:var(--ink)}
@@ -40,11 +40,11 @@ nav{display:flex;justify-content:center;padding:8px var(--r) max(12px,var(--b)) 
 #dots i.on{width:20px;background:#fff}
 #pages{position:relative;flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none}
 #pages::-webkit-scrollbar{display:none}
-.page{flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always;padding:12px 16px;display:grid;align-items:center;
+.page{flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always;padding:6px 8px;display:grid;align-items:center;
   transform:scale(calc(1 - var(--p,0)*.1));opacity:calc(1 - var(--p,0)*.55)}
 .size{height:100%;min-height:0;container-type:size;display:grid;place-items:center}
 /* --s is the side of one square key; everything in a key scales with it. */
-.grid{--s:min((100cqw - var(--g)*(var(--cols) - 1))/var(--cols),(100cqh - var(--g)*(var(--rows) - 1))/var(--rows));
+.grid{--s:min((100cqw - var(--g)*(var(--wide) - 1))/var(--wide),(100cqh - var(--g)*(var(--rows) - 1))/var(--rows));
   display:grid;grid-template:repeat(var(--rows),calc(var(--s)))/repeat(var(--cols),calc(var(--s)));gap:var(--g)}
 .slot,.key{border-radius:calc(var(--s)*.234);min-width:0;min-height:0}
 .slot{background:rgba(120,120,128,.14)}
@@ -74,13 +74,16 @@ nav{display:flex;justify-content:center;padding:8px var(--r) max(12px,var(--b)) 
 @keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
 .intro .key,.intro .slot{animation:pop .55s var(--spring) backwards;animation-delay:calc(var(--n)*32ms)}
 @keyframes pop{from{opacity:0;transform:scale(.7)}}
+/* Small, so that the keys get the room. */
+.full nav{padding-top:4px;padding-bottom:max(6px,var(--b))}
+.allow{position:relative;overflow:hidden;display:inline-block;padding:8px 16px;border-radius:99px;background:#0A84FF;color:#fff;font-size:14px;font-weight:600;white-space:nowrap;touch-action:manipulation}.allow:focus-visible{outline:3px solid #fff}.allow input{position:absolute;opacity:0;pointer-events:none}
 .empty{color:var(--dim);text-align:center;padding:12px}
 #screen{position:absolute;inset:0;overflow:hidden;background:#000;touch-action:none}
 #screen canvas{position:absolute;left:0;top:0;transform-origin:0 0}
 #ping{position:absolute;width:34px;height:34px;margin:-17px;border:3px solid #fff;border-radius:50%;opacity:0;pointer-events:none}
 #ping.go{animation:ping .35s}
 @keyframes ping{from{opacity:1;transform:scale(.4)}to{opacity:0;transform:scale(1.3)}}
-#note{position:absolute;inset:0;display:grid;place-items:center;padding:32px;text-align:center;color:var(--dim);white-space:pre-line}
+#note{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:16px;padding:32px;text-align:center;color:var(--dim);white-space:pre-line}
 #deck.enter,#screen.enter{animation:enter .4s var(--ease)}
 @keyframes enter{from{opacity:0;transform:scale(.97)}}
 #fit{position:absolute;right:calc(12px + var(--r));top:calc(12px + var(--t));padding:9px 14px;min-height:44px;border-radius:12px;background:rgba(44,44,48,.9);font-weight:600}
@@ -109,7 +112,7 @@ nav{display:flex;justify-content:center;padding:8px var(--r) max(12px,var(--b)) 
 #toast{position:fixed;left:0;right:0;margin:auto;width:fit-content;max-width:88vw;text-align:center;top:calc(10px + var(--t));
   transform:translateY(-24px) scale(.9);opacity:0;transition:transform .5s var(--spring),opacity .2s;
   background:#2c2c2e;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.2),0 10px 30px rgba(0,0,0,.5);border-radius:24px;padding:12px 20px;font-weight:600;font-size:15px;pointer-events:none}
-#toast.on{opacity:1;transform:none}
+#toast.on{opacity:1;transform:none}#toast.ask{pointer-events:auto;display:flex;align-items:center;gap:14px}#toast.ask .allow{flex:none}
 @media (orientation:landscape){
   #app{flex-direction:row}
   nav{order:2;align-items:center;padding:var(--t) max(12px,var(--r)) var(--b) 6px}
@@ -117,9 +120,9 @@ nav{display:flex;justify-content:center;padding:8px var(--r) max(12px,var(--b)) 
   #tabs button{height:58px}
   #tabs::before{width:calc(100% - 8px);height:calc(50% - 4px)}
   #tabs.two::before{transform:translateY(100%)}
-  .page{padding:12px 10px 6px calc(16px + var(--l))}
+  .page{padding:6px 4px 2px calc(8px + var(--l))}
   .key .name{-webkit-line-clamp:1}
-  #dots{margin-bottom:max(8px,var(--b))}
+  #dots{margin-bottom:max(4px,var(--b))}
 }
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
 </style>
@@ -204,8 +207,8 @@ function connect() {
     else if (m.t === 'probe') probed(m);
     else if (m.t === 'field') { $('kbd').classList.toggle('hint', m.on && !typing); if (!m.on && autoKeys) keys.blur(); }
     else if (m.t === 'result') result(m);
-    else if (m.t === 'screenError') { note(m.message); stopped = true; }
-    else if (m.t === 'error') toast(m.message);
+    else if (m.t === 'screenError') { note(m.message, m.allow); stopped = true; }
+    else if (m.t === 'error') toast(m.message, m.allow);
   };
   s.onclose = () => {
     clearTimeout(slow); if (s !== ws) return;
@@ -259,9 +262,16 @@ document.addEventListener('visibilitychange', () => {
   else if (key) { retry = 0; connect(); if (tab === 'screen') watch(); }
 });
 
+/* Fills the whole screen, like F11. Browsers allow it only in answer to a touch, so each touch asks again if it was
+   left. An iPhone has no such request: there, opening from the home screen is what hides the address bar. */
+const root = document.documentElement, FULL = root.requestFullscreen || root.webkitRequestFullscreen;
+const alone = () => matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches || navigator.standalone === true, isFull = () => document.fullscreenElement || document.webkitFullscreenElement;
+addEventListener('click', () => { if (FULL && !isFull() && !alone()) { try { FULL.call(root, {navigationUI: 'hide'})?.catch(() => {}); } catch (_) {} } }, true);
+['fullscreenchange', 'webkitfullscreenchange'].forEach(t => document.addEventListener(t, () => root.classList.toggle('full', !!isFull()))); if (alone()) root.classList.add('full');
+
 let toastTimer;
-function toast(text) { $('toast').textContent = text; $('toast').classList.add('on'); clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => $('toast').classList.remove('on'), 2600); }
+function toast(text, need) { $('toast').textContent = text; if (need) $('toast').append(allower(need)); $('toast').classList.toggle('ask', !!need); $('toast').classList.add('on'); clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $('toast').classList.remove('on', 'ask'), need ? 9000 : 2600); }
 
 /* Safari has no vibration API, but its own switch control ticks when a finger really taps it or drags it to
    the other side. Script cannot do it: clicks made by script count only in older versions. So each key holds
@@ -314,18 +324,38 @@ function heading() {
   [...$('dots').children].forEach((d, n) => d.className = n === i ? 'on' : '');
 }
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+/* Opens the right setting on the computer. Only the person at the computer can switch it on. */
+function allower(need) {
+  const l = el('label', 'allow', '허용하기'), t = toggle(); l.setAttribute('role', 'button'); l.setAttribute('aria-label', '맥에서 허용하기'); l.tabIndex = 0; l.append(t);
+  t.onchange = () => { if (!ready) return; buzz(); send({t: 'allow', key: need}); toast('맥에서 PhoneDeck을 켜세요'); };
+  l.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); t.click(); } }; return l;
+}
+
+/* On its side, a phone shows as many upright views next to each other as fit without the squares getting much smaller.
+   Every key stays where it is in its view, so the hand finds it both ways. */
+let laid = null, side = 1, count = 1;
+function abreast(cols, rows, count) {
+  const p = $('pages'), w = p.clientWidth - 16, h = p.clientHeight - 10; if (w <= 0 || h <= 0) return side; if (w <= h) return 1;
+  const g = Math.max(3, Math.min(14, 36 / Math.max(cols, rows))), tall = (h - g * (rows - 1)) / rows, s = n => Math.min(tall, (w - g * (cols * n - 1)) / (cols * n)); let n = 1;
+  // One more as long as a good part of the width is empty.
+  while (n < Math.min(4, count) && (s(n) + g) * cols * n < w * .8 && s(n + 1) >= s(1) * .7) n++; return n;
+}
+new ResizeObserver(() => { if (laid && abreast(laid[1], laid[2], count) !== side) layout(...laid); }).observe($('pages'));
 function layout(all, cols, rows) {
+  laid = [all, cols, rows];
   PER = cols * rows; const st = $('pages').style;
-  st.setProperty('--cols', cols); st.setProperty('--rows', rows); st.setProperty('--g', Math.max(3, Math.min(14, 36 / Math.max(cols, rows))) + 'px');
-  const next = all.flatMap(p => Array.from({length: Math.max(1, Math.ceil(p.buttons.length / PER))},
-    (_, part) => ({id: p.id, name: p.name, part, buttons: p.buttons.slice(part * PER, (part + 1) * PER)})));
-  const at = pages[pageIndex()]; pages = next;
+  const views = all.flatMap(p => Array.from({length: Math.max(1, Math.ceil(p.buttons.length / PER))},
+    (_, part) => ({id: p.id, name: p.name, part, buttons: p.buttons.slice(part * PER, (part + 1) * PER)}))), next = [];
+  count = views.length; side = abreast(cols, rows, count);
+  st.setProperty('--wide', cols * side); st.setProperty('--rows', rows); st.setProperty('--g', Math.max(3, Math.min(14, 36 / Math.max(cols, rows))) + 'px');
+  for (let i = 0; i < views.length; i += side) { const group = views.slice(i, i + side); next.push({name: [...new Set(group.map(v => v.name))].join(', '), views: group}); }
+  const at = pages[pageIndex()]?.views[0]; pages = next;
   $('pages').replaceChildren(...next.map(p => {
-    const box = el('div', 'page'), size = el('div', 'size'), grid = el('div', 'grid'); size.append(grid);
-    if (!p.buttons.length) { box.append(el('p', 'empty', '아직 버튼이 없어요. 맥의 PhoneDeck에서 추가해 보세요.')); return box; }
+    const box = el('div', 'page'), size = el('div', 'size'), grid = el('div', 'grid'), across = cols * p.views.length; size.append(grid); grid.style.setProperty('--cols', across);
+    if (!p.views.some(v => v.buttons.length)) { box.append(el('p', 'empty', '아직 버튼이 없어요. 맥의 PhoneDeck에서 추가해 보세요.')); return box; }
     box.append(size);
-    p.buttons.forEach(b => {
-      const k = el('label', 'key'), t = toggle(); k.dataset.id = b.id; k.style.setProperty('--c', b.color); if (b.dark) k.classList.add('dark');
+    p.views.forEach((v, j) => { const spot = i => `${Math.floor(i / cols) + 1}/${i % cols + 1 + j * cols}`; v.buttons.forEach((b, i) => {
+      const k = el('label', 'key'), t = toggle(); k.dataset.id = b.id; k.style.gridArea = spot(i); k.style.setProperty('--c', b.color); if (b.dark) k.classList.add('dark');
       k.setAttribute('role', 'button'); k.setAttribute('aria-label', b.title); k.tabIndex = 0;
       if (b.img) { const i = el('img'); i.src = b.img; i.alt = ''; i.draggable = false; k.append(i); } else k.append(el('span', 'emoji', b.emoji || ''));
       k.append(el('span', 'name', b.title), b.dial && REAL ? pad(t) : t);
@@ -336,12 +366,12 @@ function layout(all, cols, rows) {
       if (b.dial) holdForDial(k, b.dial === true ? 'volume' : b.dial);
       grid.append(k);
     });
-    while (grid.children.length < PER) grid.append(el('div', 'slot'));
+    for (let i = v.buttons.length; i < PER; i++) { const s = el('div', 'slot'); s.style.gridArea = spot(i); grid.append(s); } });
     [...grid.children].forEach((c, n) => c.style.setProperty('--n', Math.min(n, 14)));
     return box;
   }));
   $('dots').replaceChildren(...(next.length > 1 ? next.map(() => el('i')) : []));
-  const keep = at ? next.findLastIndex(p => p.id === at.id && p.part <= at.part) : 0;
+  const keep = at ? next.findLastIndex(p => p.views.some(v => v.id === at.id && v.part <= at.part)) : 0;
   $('pages').scrollLeft = Math.max(0, keep) * $('pages').clientWidth;
   if (shown < 0) { $('pages').classList.add('intro'); setTimeout(() => $('pages').classList.remove('intro'), 1000); }
   shown = shown < 0 ? -1 : -2; // redraw the title and dots even if the position did not change
@@ -413,13 +443,13 @@ $('knob').onkeydown = e => {
 function result(m) {
   document.querySelectorAll('.key').forEach(k => { if (k.dataset.id.toLowerCase() === m.id.toLowerCase()) {
     k.classList.remove('busy', 'bad', 'done'); void k.offsetWidth; k.classList.add(m.ok ? 'done' : 'bad'); } });
-  if (!m.ok) { toast(m.message); buzz(true); }
+  if (!m.ok) { toast(m.message, m.allow); buzz(true); }
 }
 
 /* Screen */
 const cv = $('cv'), box = $('screen'), ctx = cv.getContext('2d', {alpha: false});
 let stopped = false, zoom = 1, tx = 0, ty = 0, base = 1;
-function note(text) { $('kbd').hidden = !!text; $('note').textContent = text || ''; $('note').hidden = !text; cv.hidden = !!text; if (text) $('fit').hidden = true; }
+function note(text, need) { $('kbd').hidden = !!text; $('note').textContent = text || ''; if (need) $('note').append(allower(need)); $('note').hidden = !text; cv.hidden = !!text; if (text) $('fit').hidden = true; }
 function watch() { stopped = false; note('맥 화면을 불러오는 중'); send({t: 'screen', on: false}); send({t: 'screen', on: true}); }
 async function frame(blob, s) {
   try {
@@ -501,7 +531,7 @@ function flush() {
 const pair = () => { const [a, b] = [...fingers.values()], r = box.getBoundingClientRect();
   return {d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2 - r.left, y: (a.y + b.y) / 2 - r.top}; };
 box.addEventListener('pointerdown', e => {
-  if (e.target === $('fit') || $('kbd').contains(e.target)) return;
+  if (e.target === $('fit') || $('kbd').contains(e.target) || e.target.closest?.('.allow')) return;
   if (stopped) { watch(); return; }
   if (cv.hidden || e.button > 0) return;
   box.setPointerCapture(e.pointerId); fingers.set(e.pointerId, {x: e.clientX, y: e.clientY});

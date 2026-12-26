@@ -40,6 +40,8 @@
    - **화면 기록**: 맥 화면을 휴대폰에 표시
 5. 휴대폰 카메라로 QR을 찍으세요. 찍기 어려우면 **숫자로 연결**을 누르고, 휴대폰 브라우저에 주소와 숫자 6자리를 입력하세요. "홈 화면에 추가"를 하면 앱처럼 쓸 수 있습니다.
 
+   안드로이드와 PC 브라우저는 화면을 처음 누를 때 전체 화면이 됩니다. 아이폰 Safari에서는 "홈 화면에 추가"한 아이콘으로 열어야 주소창이 사라집니다. 맥 권한이 막혀 있으면 휴대폰에 **허용하기**가 표시되고, 누르면 맥에서 해당 설정이 열립니다.
+
 ### 윈도우에 설치
 
 1. [다운로드 페이지](https://github.com/groovyjimin/PhoneDeck/releases/latest)에서 `PhoneDeck-버전-windows.exe`를 받아 실행하세요.
@@ -139,6 +141,8 @@ Ordinary Windows 10 and 11 PCs, volume control and the brightness of a real moni
    - **Accessibility**: shortcuts, tapping and typing
    - **Screen Recording**: showing the Mac's screen on the phone
 5. Scan the QR code with the phone's camera. If that is difficult, click **숫자로 연결** (Connect with digits), then enter the address and the 6 digits in the phone's browser. Use "Add to Home Screen" to open it like an app.
+
+   Browsers on Android and PCs go full screen at the first tap. In Safari on an iPhone, open PhoneDeck from the "Add to Home Screen" icon to hide the address bar. When a Mac permission is missing, the phone shows **허용하기** (Allow), which opens the right setting on the Mac.
 
 ### Install on Windows
 

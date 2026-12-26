@@ -9,7 +9,7 @@
     <EnableDefaultPageItems>false</EnableDefaultPageItems>
     <AssemblyName>PhoneDeck</AssemblyName>
     <RootNamespace>PhoneDeck</RootNamespace>
-    <Version>1.4.0</Version>
+    <Version>1.4.1</Version>
     <UpdateSource Condition="'$(UpdateSource)' == ''">https://github.com/groovyjimin/PhoneDeck</UpdateSource>
     <Product>PhoneDeck</Product>
     <ApplicationIcon>PhoneDeck.ico</ApplicationIcon>

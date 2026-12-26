@@ -1,3 +1,4 @@
+import DeckCore
 import CoreImage
 import ScreenCaptureKit
 
@@ -5,7 +6,7 @@ import ScreenCaptureKit
 final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate, @unchecked Sendable {
     /// Called on the capture queue.
     var onFrame: ((Data) -> Void)?
-    @MainActor var onError: ((String) -> Void)?
+    @MainActor var onError: ((String, Need?) -> Void)?
 
     @MainActor private var wanted = false
     @MainActor private var stream: SCStream?
@@ -27,7 +28,7 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate, @uncheck
                         wanted = false
                         onError?(CGPreflightScreenCaptureAccess()
                             ? "화면을 가져오지 못했어요: \(error.localizedDescription)"
-                            : "맥에서 '화면 기록' 권한을 허용한 뒤 PhoneDeck을 다시 켜 주세요")
+                            : "맥의 '화면 기록'이 허용되지 않았어요\n허용한 뒤 PhoneDeck을 다시 켜 주세요", CGPreflightScreenCaptureAccess() ? nil : .capture)
                     }
                 } else {
                     let old = stream
@@ -77,7 +78,7 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate, @uncheck
             guard self.stream === stream else { return }
             self.stream = nil
             self.wanted = false
-            self.onError?("화면 전송이 멈췄어요. 눌러서 다시 시작하세요")
+            self.onError?("화면 전송이 멈췄어요. 눌러서 다시 시작하세요", nil)
         }
     }
 }
