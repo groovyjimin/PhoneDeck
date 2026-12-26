@@ -17,6 +17,10 @@ bad=0
 look() { # prints file names only, never the words themselves
   local found
   found="$(LC_ALL=C grep -rlaiF --exclude-dir=.build --exclude-dir=.git --exclude-dir=bin --exclude-dir=obj --exclude-dir=dist -f "$words" "$1")"
+  # The project's public address contains the account name, which may contain the name of the Mac's user.
+  # Only that exact address is taken out; everything else in the file is searched again.
+  found="$(printf '%s' "$found" | while IFS= read -r f || [ -n "$f" ]; do
+    LC_ALL=C sed 's|github.com/groovyjimin/PhoneDeck||g' "$f" | LC_ALL=C grep -qaiF -f "$words" && printf '%s\n' "$f"; done)"
   [ -z "$found" ] || { echo "personal information in:"; echo "$found"; bad=1; }
 }
 for target in "$@"; do

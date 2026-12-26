@@ -17,4 +17,9 @@ scripts/check-private.sh "$work/app"
 mkdir -p dist
 out="$PWD/dist/PhoneDeck-$version-windows.exe"
 makensis -V2 -INPUTCHARSET UTF8 -DVERSION="$version" -DAPP="$work/app" -DFILES="$work/files.nsh" -DOUT="$out" windows/installer.nsi
+# The app installs an update only with this signature (windows/Core/Updates.cs).
+id="$(security find-identity -p codesigning 2>/dev/null | awk '/"PhoneDeck Local Signing"/{print $2; exit}')" || true
+if [ -n "$id" ]; then
+  codesign --force --sign "$id" --timestamp=none --digest-algorithm=sha256 --identifier "local.phonedeck.windows.$version" --detached "$out.sig" "$out"
+else echo "not signed: the app will not accept this file as an update" >&2; fi
 echo "built $out"

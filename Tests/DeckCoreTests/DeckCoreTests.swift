@@ -8,6 +8,17 @@ final class UnitTests: XCTestCase {
         return [(fin ? 0x80 : 0) | op, 0x80 | UInt8(body.count)] + m + body.enumerated().map { $1 ^ m[$0 & 3] }
     }
 
+    func testVersions() {
+        XCTAssertTrue(AppVersion("1.9.0")! < AppVersion("1.10.0")! && AppVersion("1.4.0")! < AppVersion("2.0.0")!)
+        XCTAssertFalse(AppVersion("1.4.0")! < AppVersion("1.4.0")!)
+        for bad in ["", "1.4", "1.4.0.1", "1.4.x", "1..0", "-1.4.0", "1.4.0/..", "1.4.99999999"] { XCTAssertNil(AppVersion(bad), bad) }
+        func page(_ s: String) -> String? { AppVersion(releasePage: URL(string: s)!)?.description }
+        XCTAssertEqual(page("https://github.com/groovyjimin/PhoneDeck/releases/tag/v1.4.0"), "1.4.0")
+        XCTAssertNil(page("https://github.com/groovyjimin/PhoneDeck/releases"))
+        XCTAssertNil(page("https://github.com/login/v1.4.0"))
+        XCTAssertNil(page("https://github.com/groovyjimin/PhoneDeck/releases/tag/1.4.0"))
+    }
+
     func testAcceptKeyMatchesRFC() {
         XCTAssertEqual(WebSocket.acceptKey("dGhlIHNhbXBsZSBub25jZQ=="), "s3pPLMBiTxaQ9kYGzzhZRbK+xOo=")
     }

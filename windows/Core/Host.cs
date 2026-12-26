@@ -48,6 +48,7 @@ public sealed class Host
     private readonly Settings _settings;
     private readonly string _wallpaperPath;
     private readonly Server _phones, _admin;
+    private readonly Updates? _updates;
     private readonly string _adminToken = Auth.RandomHex(32);
     private readonly Lock _lock = new();
     private readonly BlockingCollection<Action> _input = [], _fields = [], _light = [];
@@ -63,9 +64,10 @@ public sealed class Host
     public string SettingsUrl => $"http://127.0.0.1:{_admin.Port}/#a={_adminToken}";
 
     /// <param name="web">Folder with index.html, settings.html, icons.json, touch-icon.png and LICENSE-ICONS.md.</param>
-    public Host(IPlatform platform, string directory, string web, int? port = null)
+    public Host(IPlatform platform, string directory, string web, int? port = null, Updates? updates = null)
     {
         _platform = platform;
+        _updates = updates;
         byte[] Read(string name) => File.ReadAllBytes(Path.Combine(web, name));
         var icons = Read("icons.json");
         _file = new SettingsFile(directory);
@@ -123,6 +125,18 @@ public sealed class Host
         StartPhones();
         lock (_lock) _admin.Publish("deck", Json.Write(new { t = "deck", deck = _settings.Deck }));
         System.Net.NetworkInformation.NetworkChange.NetworkAddressChanged += (_, _) => PublishStatus();
+        if (updates is null) return;
+        updates.Changed += PublishUpdate;
+        PublishUpdate();
+        updates.Start(() => { lock (_lock) return _settings.CheckUpdates; });
+    }
+
+    private void PublishUpdate()
+    {
+        var s = _updates!.Status;
+        bool auto;
+        lock (_lock) auto = _settings.CheckUpdates;
+        _admin.Publish("update", Json.Write(new { t = "update", current = s.Current, newest = s.Newest, state = s.State, percent = s.Percent, problem = s.Problem, auto }));
     }
 
     public void Close() { _platform.StopCapture(); _phones.StopAll(); _admin.StopAll(); }
@@ -354,6 +368,13 @@ public sealed class Host
                     PublishStatus();
                     break;
                 case "retry": StartPhones(); break;
+                case "checkUpdate" when _updates is { } u: _ = u.Check(true); break;
+                case "installUpdate" when _updates is { } u: _ = u.Install(); break;
+                case "autoUpdate" when _updates is { } u:
+                    lock (_lock) { _settings.CheckUpdates = m.Flag("on"); _file.Save(_settings); }
+                    PublishUpdate();
+                    if (m.Flag("on")) _ = u.Check(false);
+                    break;
                 case "code": if (m.Flag("on")) _phones.OfferCode(); else _phones.WithdrawCode(); break;
             }
         }

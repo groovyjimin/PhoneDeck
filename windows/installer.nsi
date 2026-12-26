@@ -1,6 +1,7 @@
 ; Built by scripts/build-windows.sh
 Unicode true
 !include LogicLib.nsh
+!include FileFunc.nsh
 !include MUI2.nsh
 !include x64.nsh
 !include WinVer.nsh
@@ -56,6 +57,22 @@ FunctionEnd
 Section
   SetShellVarContext all
   !insertmacro Quit
+  ; The app may need a moment to end. Without this, old and new files could end up mixed.
+  StrCpy $1 0
+  ${Do}
+    ClearErrors
+    Delete "$INSTDIR\PhoneDeck.exe"
+    ${IfNot} ${Errors}
+      ${ExitDo}
+    ${EndIf}
+    IntOp $1 $1 + 1
+    ${If} $1 > 20
+      MessageBox MB_ICONSTOP "PhoneDeck이 아직 켜져 있어요. 종료한 다음 다시 설치해 주세요." /SD IDOK
+      SetErrorLevel 2
+      Quit
+    ${EndIf}
+    Sleep 500
+  ${Loop}
   RMDir /r "$INSTDIR\web"
   SetOutPath "$INSTDIR"
   File /r "${APP}/*"
@@ -75,6 +92,13 @@ Section
   WriteRegStr HKLM "${KEY}" QuietUninstallString '"$INSTDIR\uninstall.exe" /S'
   WriteRegDWORD HKLM "${KEY}" NoModify 1
   WriteRegDWORD HKLM "${KEY}" NoRepair 1
+  ; An update from inside the app starts it again.
+  ${GetParameters} $R0
+  ClearErrors
+  ${GetOptions} $R0 "/RESTART" $R1
+  ${IfNot} ${Errors}
+    Call Launch
+  ${EndIf}
 SectionEnd
 
 ; Settings in %APPDATA%\PhoneDeck stay, so that installing again brings the buttons back.

@@ -5,7 +5,7 @@
 @media(prefers-color-scheme:dark){:root{--bg:#1b1d22;--pane:#24262c;--ink:#f1f2f5;--dim:#a3a9b5;--line:#383b43;--soft:#30333a;--blue:#4d8bf5;--on:#283c60;--red:#ff7d80;--ok:#4fc79f}}
 *{box-sizing:border-box}[hidden]{display:none!important}
 html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--ink);font:14px/1.5 "Segoe UI Variable Text","Segoe UI","Malgun Gothic","Apple SD Gothic Neo",sans-serif;display:grid;grid-template-columns:204px 1fr;overflow:hidden;word-break:keep-all;user-select:none}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 "Segoe UI Variable Text","Segoe UI","Malgun Gothic","Apple SD Gothic Neo",sans-serif;display:grid;grid-template-columns:204px 1fr;grid-template-rows:auto minmax(0,1fr);overflow:hidden;word-break:keep-all;user-select:none}
 h1{font-size:21px;line-height:1.3;margin:0;font-weight:650}h2{font-size:15px;margin:0;font-weight:650}p{margin:0}
 .dim{color:var(--dim)}
 button,input,select{font:inherit;color:inherit}
@@ -23,7 +23,8 @@ nav button span{overflow:hidden;text-overflow:ellipsis}
 nav button[aria-current=page]{background:var(--on);font-weight:600}
 nav svg,.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 nav h2{font-size:12px;color:var(--dim);font-weight:500;padding:14px 11px 4px}
-main{overflow:auto;min-width:0}
+main{overflow:auto;min-width:0;grid-column:2;grid-row:2}nav{grid-row:1/3}
+#news{grid-column:2;grid-row:1;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 20px;border-bottom:1px solid var(--line);background:var(--on);font-weight:600}progress{width:320px;accent-color:var(--blue)}
 .view{padding:32px;display:flex;gap:36px;flex-wrap:wrap;align-items:flex-start}
 .col{display:flex;flex-direction:column;gap:14px;align-items:flex-start;width:360px;max-width:100%}
 .wide{flex-basis:100%;max-width:700px;border-top:1px solid var(--line);padding-top:20px}
@@ -75,7 +76,7 @@ dialog .end{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}dialog
 #off{position:fixed;inset:0;background:var(--bg);display:grid;place-content:center;text-align:center;gap:8px;z-index:8}
 @media(max-width:780px){.edit{grid-template-columns:1fr 270px}body{grid-template-columns:160px 1fr}}
 </style>
-<nav id="nav" aria-label="설정"></nav><main id="main"></main>
+<nav id="nav" aria-label="설정"></nav><div id="news" role="status" hidden></div><main id="main"></main>
 <div id="off"><h1 id="offTitle">여는 중</h1><p class="dim" id="offText"></p></div>
 <div id="toast" role="status" hidden></div>
 <dialog id="ask"><h2></h2><p class="dim"></p><div class="end"><button value="no">취소</button><button class="bad" value="yes"></button></div></dialog>
@@ -96,11 +97,11 @@ function line(d) {
   s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'ic'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', d); s.append(p); return s;
 }
 const PHONE = 'M7 2.5h10a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 20V4A1.5 1.5 0 0 1 7 2.5zM10.5 18.5h3', BRUSH = 'M20 4L10 14M4 20c3.500 0 6-1 6-3.500a2.500 2.500 0 0 0-5 0C5 18.500 4 19 4 20z',
-  GRID = 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', PLUS = 'M12 4v16M4 12h16';
+  DOWN = 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18zM12 7.500v9M8 12.500l4 4l4-4', GRID = 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', PLUS = 'M12 4v16M4 12h16';
 
 /* Connection to the app on this PC. The key stays in the URL fragment. */
 const secret = new URLSearchParams(location.hash.slice(1)).get('a') || '';
-let ws, ready = false, deck, status = {phones: 0}, wall = null, dirty = false, saveTimer;
+let ws, ready = false, deck, status = {phones: 0}, news = {state: 'unknown', auto: true}, wall = null, dirty = false, saveTimer;
 const send = o => { if (ready) ws.send(JSON.stringify(o)); };
 async function mac(nonce) {
   const enc = new TextEncoder(), k = await crypto.subtle.importKey('raw', enc.encode(secret), {name: 'HMAC', hash: 'SHA-256'}, false, ['sign']);
@@ -115,6 +116,7 @@ function connect() {
     else if (m.t === 'denied') { secret && off('이 화면은 만료됐어요', '작업 표시줄의 PhoneDeck 아이콘을 눌러 다시 여세요.'); ws.onclose = null; }
     else if (m.t === 'deck') { if (!deck) { deck = m.deck; $('off').hidden = true; drawNav(); drawMain(); } }
     else if (m.t === 'status') { status = m; if (deck && view === 'connect') drawMain(); }
+    else if (m.t === 'update') { const same = news.newest === m.newest; news = m; if (deck) { if (!same) drawNav(); if (view === 'update') drawMain(); else drawNews(); } }
     else if (m.t === 'background') { wall = m.img; if (deck && view === 'look') drawMain(); }
     else if (m.t === 'notice') toast(m.message);
     else if (m.t === 'apps') { apps = m.apps; showApps?.(); }
@@ -142,11 +144,33 @@ const uid = () => crypto.randomUUID();
 function go(v) { if (view === 'connect' && v !== view && status.code) send({t: 'code'}); view = v; chosen = null; drawNav(); drawMain(); }
 function drawNav() {
   const item = (v, icon, name) => el('button', {'aria-current': view === v ? 'page' : null, onclick: () => go(v)}, line(icon), el('span', null, name));
-  $('nav').replaceChildren(item('connect', PHONE, '연결'), item('look', BRUSH, '꾸미기'), el('h2', null, '페이지'),
+  $('nav').replaceChildren(item('connect', PHONE, '연결'), item('look', BRUSH, '꾸미기'), item('update', DOWN, news.newest ? '업데이트 (1)' : '업데이트'), el('h2', null, '페이지'),
     ...deck.pages.map(p => item(p.id, GRID, p.name || '이름 없음')),
     el('button', {onclick: () => { const p = {id: uid(), name: `페이지 ${deck.pages.length + 1}`, buttons: []}; deck.pages.push(p); changed(); go(p.id); }}, line(PLUS), '페이지 추가'));
 }
-function drawMain() { $('main').replaceChildren(view === 'connect' ? connectView() : view === 'look' ? lookView() : editView()); if (view === 'look' || page()) sizeKeys(); }
+function drawMain() { $('main').replaceChildren(view === 'connect' ? connectView() : view === 'look' ? lookView() : view === 'update' ? updateView() : editView()); drawNews(); if (view === 'look' || page()) sizeKeys(); }
+
+/* 업데이트 */
+const install = () => { if (view !== 'update') go('update'); send({t: 'installUpdate'}); }, busy = () => ['checking', 'downloading', 'installing'].includes(news.state);
+/* Shown above every other section while there is something newer. */
+function drawNews() {
+  $('news').hidden = !news.newest || view === 'update';
+  $('news').replaceChildren(el('span', null, `새 버전이 있어요 (${news.newest})`), el('button.main', {disabled: busy(), onclick: install}, '업데이트'));
+}
+function updateView() {
+  const n = news;
+  return el('div.view', null, el('div.col', {style: 'width:480px'},
+    el('h1', null, n.newest ? `새 버전이 있어요 (${n.newest})` : n.state === 'latest' ? '최신 버전이에요' : '업데이트'),
+    el('p.dim', null, `지금 쓰는 버전: ${n.current || ''}`),
+    n.state === 'downloading' ? el('div', {role: 'status'}, `내려받는 중 ${n.percent}%`, el('br'), el('progress', {max: 100, value: n.percent})) : null,
+    n.state === 'installing' ? el('p', {role: 'status'}, "Windows가 물으면 '예'를 누르세요. 설치가 끝나면 PhoneDeck이 다시 켜져요.") : null,
+    n.problem ? el('p.wrong', {role: 'alert'}, n.problem) : null,
+    n.newest ? el('p.dim', null, '누르면 내려받아 설치하고 PhoneDeck을 다시 켜요. 버튼 설정과 휴대폰 연결은 그대로예요.') : null,
+    n.newest ? el('button.main', {disabled: busy(), onclick: install}, '업데이트')
+      : el('button', {disabled: busy(), onclick: () => send({t: 'checkUpdate'})}, n.state === 'checking' ? '확인하는 중…' : '지금 확인'),
+    el('label.check', {style: 'margin-top:14px'}, el('input', {type: 'checkbox', checked: n.auto, onchange: e => send({t: 'autoUpdate', on: e.target.checked})}),
+      el('span', null, '새 버전 자동으로 확인하기', el('br'), el('span.dim', null, 'PhoneDeck을 켤 때와 하루에 한 번 GitHub에 접속해요. 버튼 설정이나 연결 정보는 보내지 않아요.')))));
+}
 
 /* 연결 */
 function connectView() {

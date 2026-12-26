@@ -2,10 +2,11 @@ import CoreImage.CIFilterBuiltins
 import DeckCore
 import SwiftUI
 
-enum Section: Hashable { case connect, background, page(UUID) }
+enum Section: Hashable { case connect, background, update, page(UUID) }
 
 struct MainView: View {
     @EnvironmentObject var model: AppModel
+    @EnvironmentObject var updater: Updater
     @State private var section: Section? = .connect
     @State private var doomed: DeckPage?
 
@@ -14,6 +15,7 @@ struct MainView: View {
             List(selection: $section) {
                 Label("연결", systemImage: "iphone").tag(Section.connect)
                 Label("꾸미기", systemImage: "paintbrush").tag(Section.background)
+                Label("업데이트", systemImage: "arrow.down.circle").tag(Section.update).badge(updater.newest == nil ? 0 : 1)
                 SwiftUI.Section("페이지") {
                     ForEach(model.config.pages) { page in
                         Label(page.name, systemImage: "square.grid.3x3").tag(Section.page(page.id))
@@ -28,12 +30,16 @@ struct MainView: View {
             }
             .navigationSplitViewColumnWidth(min: 170, ideal: 190)
         } detail: {
-            switch section {
-            case .page(let id) where model.config.pages.contains { $0.id == id }:
-                PageEditor(pageID: id).id(id)
-            case .background: BackgroundView()
-            default: ConnectView()
+            Group {
+                switch section {
+                case .page(let id) where model.config.pages.contains { $0.id == id }:
+                    PageEditor(pageID: id).id(id)
+                case .background: BackgroundView()
+                case .update: UpdateView()
+                default: ConnectView()
+                }
             }
+            .safeAreaInset(edge: .top, spacing: 0) { if section != .update { UpdateBanner { section = .update } } }
         }
         .confirmationDialog("'\(doomed?.name ?? "")' 페이지를 삭제할까요?",
                             isPresented: Binding(get: { doomed != nil }, set: { if !$0 { doomed = nil } })) {

@@ -10,5 +10,8 @@
     <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
     <PathMap>$(MSBuildProjectDirectory)=/core</PathMap>
   </PropertyGroup>
-  <ItemGroup><PackageReference Include="QRCoder" Version="1.6.0" /></ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="QRCoder" Version="1.6.0" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.*" />
+  </ItemGroup>
 </Project>

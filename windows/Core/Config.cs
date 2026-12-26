@@ -92,6 +92,7 @@ public sealed class Settings
     public int Port { get; set; } = 8787;
     public string Token { get; set; } = Auth.RandomHex(32);
     public Deck Deck { get; set; } = new();
+    public bool CheckUpdates { get; set; } = true;
 }
 
 public static partial class Colors

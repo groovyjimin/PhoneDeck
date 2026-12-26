@@ -7,6 +7,7 @@ using System.Text;
 using System.Text.Json;
 using PhoneDeck;
 
+if (args is ["--update", var link]) return await UpdateTrial.Run(link);
 if (args is ["--live", var liveConfig, var pictures]) return await Live.Run(liveConfig, pictures);
 var dir = args[0];
 var web = Path.Combine(Path.GetTempPath(), "phonedeck-web");
@@ -126,6 +127,7 @@ await asend(new { t = "reset" });
 bool dropped = false;
 try { await next("never"); } catch (Exception e) when (e is WebSocketException or InvalidOperationException) { dropped = true; } catch (JsonException) { dropped = true; } catch (OperationCanceledException) { }
 Check("reset disconnects phones", dropped);
+await UpdateTests.Run(Check);
 using var http = new HttpClient();
 Check("page says PC", (await http.GetStringAsync("http://127.0.0.1:8798/")) is var p && p.Contains("PC에 연결하는 중") && !p.Contains('맥') && !p.Contains("__VERSION__"));
 Check("settings page is not on the phone port", (await http.GetAsync("http://127.0.0.1:8798/icons.json")).StatusCode == HttpStatusCode.NotFound);
