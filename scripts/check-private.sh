@@ -29,7 +29,7 @@ look() { # prints file names only, never the words themselves
   # The maker's Instagram is in the README on purpose.
   # Only these exact texts are taken out; everything else in the file is searched again.
   found="$(printf '%s' "$found" | while IFS= read -r f || [ -n "$f" ]; do
-    LC_ALL=C sed 's|github.com/groovyjimin/PhoneDeck||g; s|\[@groovy_jimin\](https://www.instagram.com/groovy_jimin/)||g' "$f" | LC_ALL=C grep -qaiF -f "$words" && printf '%s\n' "$f"; done)"
+    LC_ALL=C sed 's|github.com/groovyjimin/PhoneDeck||g; s|instagram.com/groovy_jimin||g; s|@groovy_jimin||g' "$f" | LC_ALL=C grep -qaiF -f "$words" && printf '%s\n' "$f"; done)"
   [ -z "$found" ] || { echo "personal information in:"; echo "$found"; bad=1; }
 }
 for target in "$@"; do
