@@ -77,6 +77,18 @@ await send(new { t = "brightness", set = 0.3 });
 await send(new { t = "brightness", set = -1 });
 await send(new { t = "brightness" });
 Check("brightness", (await next("brightness")).Num("level") == 0);
+await send(new { t = "playing" });
+var playing = (await next("playing")).GetProperty("items");
+await send(new { t = "pause", id = playing[1].Str("id") });
+Check("pauses only the chosen one", playing.GetArrayLength() == 2 && (await next("paused")).Flag("ok") && fake.Log.Contains("pause b.exe") && !fake.Log.Contains("pause a.exe"));
+await send(new { t = "playing" });
+playing = (await next("playing")).GetProperty("items");
+Check("what the phone paused stays in the list, other paused things do not", playing.GetArrayLength() == 2 && playing[1].Str("state") == "paused" && playing[0].Str("state") == "ok");
+await send(new { t = "resume", id = playing[1].Str("id") });
+Check("plays only the chosen one again", await next("paused") is var again && again.Flag("ok") && again.Flag("on") && fake.Log.Contains("resume b.exe") && !fake.Log.Contains("resume a.exe"));
+await send(new { t = "pause", id = "a.exe" });
+Check("phones cannot name an app", !(await next("paused")).Flag("ok") && !fake.Log.Contains("pause a.exe"));
+Check("holding play lists what plays", first.Str("dial") == "playing");
 await send(new { t = "probe", x = 0.1, y = 0.1, n = 7 });
 Check("probe", (await next("probe")).Num("n") == 7);
 await send(new { t = "type", del = 9999, text = "한글\u001b a\n" });
@@ -150,6 +162,8 @@ sealed class Fake : IPlatform
     private double _light = 0.5;
     public double GetBrightness() => _light;
     public void SetBrightness(double level) { _light = level; Say($"brightness {level:0.00}"); }
+    public IReadOnlyList<Playing> ListPlaying() => [new("a.exe", "A", "노래", true), new("b.exe", "B", "영상", true, Log.LastOrDefault(l => l.EndsWith(" b.exe")) == "pause b.exe"), new("c.exe", "C", "멈춰 있던 것", true, true)];
+    public void SetPlaying(Playing what, bool on) => Say((on ? "resume " : "pause ") + what.Source);
     public void Click(double x, double y, bool right, int count) => Say($"click {x} {y} {right} {count}");
     public void Scroll(double x, double y, double dx, double dy) => Say($"scroll {dx} {dy}");
     public void Type(int delete, string text) => Say($"type {delete} {text}");

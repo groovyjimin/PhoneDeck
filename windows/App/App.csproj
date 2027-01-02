@@ -1,7 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0-windows</TargetFramework>
+    <!-- The number brings the Windows media controls; the app itself still runs from Windows 10 1809. -->
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <UseWindowsForms>true</UseWindowsForms>
     <!-- WPF brings UI Automation, which tells whether a tapped place takes text. -->
@@ -9,7 +11,7 @@
     <EnableDefaultPageItems>false</EnableDefaultPageItems>
     <AssemblyName>PhoneDeck</AssemblyName>
     <RootNamespace>PhoneDeck</RootNamespace>
-    <Version>1.4.2</Version>
+    <Version>1.5.1</Version>
     <UpdateSource Condition="'$(UpdateSource)' == ''">https://github.com/groovyjimin/PhoneDeck</UpdateSource>
     <Product>PhoneDeck</Product>
     <ApplicationIcon>PhoneDeck.ico</ApplicationIcon>

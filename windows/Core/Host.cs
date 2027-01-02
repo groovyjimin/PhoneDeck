@@ -15,6 +15,9 @@ public sealed record PickedApp(string Name, string Path, string? Icon);
 public sealed class DeckException(string message) : Exception(message);
 
 /// <summary>What only Windows can do. Positions are fractions of the main screen.</summary>
+/// <summary>Something that is playing or paused. CanPause: whether the app lets it be switched to the other. Source is how Windows names the app.</summary>
+public sealed record Playing(string Source, string App, string Title, bool CanPause, bool Paused = false);
+
 public interface IPlatform
 {
     void Launch(string path);
@@ -27,6 +30,9 @@ public interface IPlatform
     /// <summary>0 to 1.</summary>
     double GetBrightness();
     void SetBrightness(double level);
+    /// <summary>Everything that is playing now, and what is paused.</summary>
+    IReadOnlyList<Playing> ListPlaying();
+    void SetPlaying(Playing what, bool on);
     void Click(double x, double y, bool right, int count);
     void Scroll(double x, double y, double dx, double dy);
     void Type(int delete, string text);
@@ -52,6 +58,9 @@ public sealed class Host
     private readonly string _adminToken = Auth.RandomHex(32);
     private readonly Lock _lock = new();
     private readonly BlockingCollection<Action> _input = [], _fields = [], _light = [];
+    private readonly ConcurrentDictionary<string, Playing> _playing = new();
+    /// <summary>What the phone paused; only that stays in the list while it is paused.</summary>
+    private readonly ConcurrentDictionary<(string, string), bool> _stopped = new();
     private double _wantedLight;
     private int _lightJobs;
     private string? _code;
@@ -205,6 +214,38 @@ public sealed class Host
                     catch (DeckException e) { _phones.Reply(c, new { t = "brightness", message = e.Message }); }
                 });
                 break;
+            case "playing":
+                _ = Task.Run(() =>
+                {
+                    try
+                    {
+                        // Phones can only name things from the last lists, never an app of their own choosing.
+                        if (_playing.Count > 200) _playing.Clear();
+                        var items = _platform.ListPlaying().Where(p => !p.Paused || _stopped.ContainsKey((p.Source, p.Title))).Select(p =>
+                        {
+                            var key = Guid.NewGuid().ToString();
+                            _playing[key] = p;
+                            return new { id = key, app = p.App, title = p.Title.Length > 200 ? p.Title[..200] : p.Title, state = !p.CanPause ? "no" : p.Paused ? "paused" : "ok" };
+                        }).ToArray();
+                        _phones.Reply(c, new { t = "playing", items });
+                    }
+                    catch (DeckException e) { _phones.Reply(c, new { t = "error", message = e.Message }); }
+                });
+                break;
+            case "pause" or "resume" when m.Str("id") is { } chosen:
+                var on = m.Str("t") == "resume";
+                _ = Task.Run(() =>
+                {
+                    try
+                    {
+                        if (!_playing.TryGetValue(chosen, out var what)) throw new DeckException("목록이 바뀌었어요. 다시 열어 주세요");
+                        _platform.SetPlaying(what, on);
+                        if (on) _stopped.TryRemove((what.Source, what.Title), out _); else _stopped[(what.Source, what.Title)] = true;
+                        _phones.Reply(c, new { t = "paused", id = chosen, ok = true, on });
+                    }
+                    catch (DeckException e) { _phones.Reply(c, new { t = "paused", id = chosen, ok = false, message = e.Message }); }
+                });
+                break;
             case "click":
                 double cx = X(), cy = Y();
                 Input(() => _platform.Click(cx, cy, m.Flag("right"), (int)Math.Clamp(m.Num("count") ?? 1, 1, 3)));
@@ -280,7 +321,7 @@ public sealed class Host
         return new { id = b.Id, title = b.Title, color = b.Color, dark = dark ? true : (bool?)null, img,
             dial = b.Action.Kind != "media" ? null : b.Action.Value switch
             {
-                "volumeUp" or "volumeDown" => "volume", "brightnessUp" or "brightnessDown" => "brightness", _ => null,
+                "volumeUp" or "volumeDown" => "volume", "brightnessUp" or "brightnessDown" => "brightness", "playPause" => "playing", _ => null,
             },
             emoji = b.Icon.Kind == "emoji" ? b.Icon.Value : null };
     }

@@ -44,6 +44,41 @@ static class SelfCheck
         // Test machines often have neither speakers nor a monitor; a message for the user is a right answer there.
         Try("volume", () => { try { p.SetVolume(0.3); return Math.Abs(p.GetVolume() - 0.3) < 0.02 ? null : "did not change"; } catch (DeckException e) { lines.Add("      " + e.Message); return null; } });
         Try("brightness", () => { try { p.SetBrightness(0.6); var v = p.GetBrightness(); p.SetBrightness(1); return Math.Abs(v - 0.6) < 0.03 ? null : "read " + v; } catch (DeckException e) { lines.Add("      " + e.Message); return null; } });
+        Try("what is playing", () =>
+        {
+            // Two stand-ins that Windows lists in its media controls like any player; no sound is needed for that.
+            (Windows.Media.Playback.MediaPlayer, string)[] players = [(new(), "One"), (new(), "Two")];
+            foreach (var (player, name) in players)
+            {
+                player.CommandManager.IsEnabled = false;
+                var c = player.SystemMediaTransportControls;
+                c.IsEnabled = c.IsPlayEnabled = c.IsPauseEnabled = true;
+                c.DisplayUpdater.Type = Windows.Media.MediaPlaybackType.Music;
+                c.DisplayUpdater.MusicProperties.Title = name;
+                c.DisplayUpdater.Update();
+                c.ButtonPressed += (me, e) => me.PlaybackStatus = e.Button == Windows.Media.SystemMediaTransportControlsButton.Pause ? Windows.Media.MediaPlaybackStatus.Paused : Windows.Media.MediaPlaybackStatus.Playing;
+                c.PlaybackStatus = Windows.Media.MediaPlaybackStatus.Playing;
+            }
+            Pump(2000);
+            string State()
+            {
+                var job = Task.Run(p.ListPlaying);
+                while (!job.IsCompleted) Pump(20);
+                return string.Join(", ", job.Result.OrderBy(x => x.Title).Select(x => $"{x.Title} {(x.Paused ? "paused" : "plays")} {x.CanPause}"));
+            }
+            void Set(bool on)
+            {
+                var job = Task.Run(() => p.SetPlaying(p.ListPlaying().First(x => x.Title == "Two"), on));
+                while (!job.IsCompleted) Pump(20);
+                job.GetAwaiter().GetResult();
+                Pump(1000);
+            }
+            var before = State(); lines.Add("      " + before);
+            Set(false); var off = State(); lines.Add("      " + off);
+            Set(true); var again = State(); lines.Add("      " + again);
+            foreach (var (player, _) in players) player.Dispose();
+            return before == "One plays True, Two plays True" && off == "One plays True, Two paused True" && again == before ? null : "see above";
+        });
         Try("typing, click and field", () =>
         {
             using var form = new Form { Text = "check", TopMost = true, Left = 100, Top = 100, Width = 500, Height = 300, StartPosition = FormStartPosition.Manual };

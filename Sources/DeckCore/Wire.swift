@@ -139,6 +139,10 @@ public enum ClientMessage: Equatable, Sendable {
     /// Asks for the volume, or sets it first. 0 to 1.
     case volume(set: Double?)
     case brightness(set: Double?)
+    /// Asks what is playing, or pauses one thing of the list that came back, or plays it again.
+    case playing
+    case pause(UUID)
+    case resume(UUID)
 
     /// Opens the setting for something macOS has refused, on the computer.
     case allow(Need)
@@ -168,6 +172,9 @@ public enum ClientMessage: Equatable, Sendable {
             guard let x = r.x, let y = r.y else { return nil }
             return .scroll(x: unit(x), y: unit(y), dx: delta(r.dx), dy: delta(r.dy))
         case "volume": return .volume(set: r.set.map(unit))
+        case "playing": return .playing
+        case "pause": return r.id.map { .pause($0) }
+        case "resume": return r.id.map { .resume($0) }
         case "brightness": return .brightness(set: r.set.map(unit))
         case "probe":
             guard let x = r.x, let y = r.y, let n = r.n else { return nil }

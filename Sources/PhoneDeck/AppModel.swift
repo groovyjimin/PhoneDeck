@@ -24,6 +24,7 @@ final class AppModel: ObservableObject {
     private let fieldQueue = DispatchQueue(label: "phonedeck.fields", qos: .userInteractive)
     private let server: DeckServer
     private let streamer = ScreenStreamer()
+    private let playing = NowPlaying()
     private var saveTask: Task<Void, Never>?
 
     init() {
@@ -86,6 +87,14 @@ final class AppModel: ObservableObject {
         }
     }
 
+    private func tellPlaying(_ client: DeckServer.ClientID) async {
+        let items = await playing.list().map { i -> [String: Any] in
+            var out: [String: Any] = ["id": i.id.uuidString, "app": i.app, "title": i.title, "state": i.state.rawValue]; out["icon"] = i.icon
+            return out
+        }
+        server.reply(Self.json(["t": "playing", "items": items]), to: client)
+    }
+
     private func handle(_ message: ClientMessage, from client: DeckServer.ClientID) {
         do {
             switch message {
@@ -118,6 +127,15 @@ final class AppModel: ObservableObject {
             case .brightness(let level):
                 if let level { try ScreenBrightness.set(level) }
                 else { server.reply(Self.json(["t": "brightness", "level": try ScreenBrightness.get()]), to: client) }
+            case .playing: Task { await tellPlaying(client) }
+            case .pause(let id), .resume(let id):
+                let on = message == .resume(id)
+                Task {
+                    var reply: [String: Any] = ["t": "paused", "id": id.uuidString, "ok": true, "on": on]
+                    do { if try await !playing.set(id, playing: on) { return await tellPlaying(client) } }
+                    catch { reply["ok"] = false; reply["message"] = error.localizedDescription }
+                    server.reply(Self.json(reply), to: client)
+                }
             case .type(let delete, let text):
                 try InputPoster.type(delete: delete, text: text)
             case .scroll(let x, let y, let dx, let dy):
@@ -161,6 +179,7 @@ final class AppModel: ObservableObject {
                 switch b.action {
                 case .media(.volumeUp), .media(.volumeDown): out["dial"] = "volume"
                 case .media(.brightnessUp), .media(.brightnessDown): out["dial"] = "brightness"
+                case .media(.playPause): out["dial"] = "playing"
                 default: break
                 }
                 if case .emoji(let e) = b.icon { out["emoji"] = e }

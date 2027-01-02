@@ -17,6 +17,7 @@
 - 버튼으로 앱 실행, 단축키, 웹사이트, 재생, 음량, 화면 밝기 조절
 - 맥에서는 단축어, Mission Control, 화면(데스크탑) 전환 지원
 - 소리와 밝기 버튼을 길게 누르면 다이얼 표시
+- 재생/정지 버튼을 길게 누르면 재생 중인 목록 표시, 고른 것만 멈추거나 다시 재생
 - 가로·세로 칸 수, 색(HEX), 아이콘, 배경, 버튼 이름 표시 설정
 - 컴퓨터 화면을 휴대폰에서 보면서 누르기, 스크롤, 확대, 글자 입력
 
@@ -27,6 +28,7 @@
 
 아이폰은 시뮬레이터로 확인했으며, 안드로이드 실제 기기에서는 아직 확인하지 못했습니다.
 윈도우용은 Windows Server 2025에서 설치, 연결, 화면 보기, 누르기, 글자 입력, 업데이트, 삭제를 확인했습니다.
+재생 목록은 시험용 플레이어로만 확인했습니다.
 일반 윈도우 10·11 PC, 음량 조절, 실제 모니터의 밝기 조절은 아직 확인하지 못했습니다.
 
 ### 맥에 설치
@@ -41,6 +43,15 @@
 5. 휴대폰 카메라로 QR을 찍으세요. 찍기 어려우면 **숫자로 연결**을 누르고, 휴대폰 브라우저에 주소와 숫자 6자리를 입력하세요. "홈 화면에 추가"를 하면 앱처럼 쓸 수 있습니다.
 
    안드로이드와 PC 브라우저는 화면을 처음 누를 때 전체 화면이 됩니다. 아이폰 Safari에서는 "홈 화면에 추가"한 아이콘으로 열어야 주소창이 사라집니다. 맥 권한이 막혀 있으면 휴대폰에 **허용하기**가 표시되고, 누르면 맥에서 해당 설정이 열립니다.
+
+### 맥에서 재생 목록 쓰기
+
+재생/정지 버튼을 길게 누르면 재생 중인 목록이 나옵니다. macOS 14.2 이상이 필요합니다.
+
+- 앱마다 처음 한 번 **허용하기**를 누르고, 맥에 뜨는 창에서 **허용**을 누르세요.
+- Chrome 계열 브라우저는 **보기 → 개발자 정보 → Apple Events의 자바스크립트 허용**을, Safari는 **설정 → 개발자용 → Apple Events의 JavaScript 허용**을 직접 켜야 합니다.
+  켜면 맥에서 그 브라우저의 제어를 허용받은 다른 앱도 웹페이지를 조작할 수 있습니다. 원하지 않으면 켜지 마세요.
+- Safari, Chrome 계열 브라우저, 음악, TV, Spotify, QuickTime에서만 따로 멈출 수 있습니다. 다른 앱은 목록에 보이기만 합니다.
 
 ### 윈도우에 설치
 
@@ -119,6 +130,7 @@ The app itself is currently in Korean only. The Korean labels you need are shown
 - Buttons for opening apps, keyboard shortcuts, websites, media playback, volume and screen brightness
 - On a Mac, also Shortcuts, Mission Control and switching between desktops
 - A dial that appears when you hold a volume or brightness button
+- A list of what is playing when you hold the play/pause button; tap one to pause only that, tap it again to play it
 - Configurable rows and columns, colors (HEX), icons, background and button names
 - Tapping, scrolling, zooming and typing on the computer's screen from the phone
 
@@ -129,6 +141,7 @@ The app itself is currently in Korean only. The Korean labels you need are shown
 
 The iPhone was tested in a simulator. No physical Android device has been tested yet.
 The Windows version was tested on Windows Server 2025: installing, connecting, viewing the screen, tapping, typing, updating and uninstalling.
+The list of what is playing was tested only with stand-in players.
 Ordinary Windows 10 and 11 PCs, volume control and the brightness of a real monitor have not been tested yet.
 
 ### Install on a Mac
@@ -143,6 +156,15 @@ Ordinary Windows 10 and 11 PCs, volume control and the brightness of a real moni
 5. Scan the QR code with the phone's camera. If that is difficult, click **숫자로 연결** (Connect with digits), then enter the address and the 6 digits in the phone's browser. Use "Add to Home Screen" to open it like an app.
 
    Browsers on Android and PCs go full screen at the first tap. In Safari on an iPhone, open PhoneDeck from the "Add to Home Screen" icon to hide the address bar. When a Mac permission is missing, the phone shows **허용하기** (Allow), which opens the right setting on the Mac.
+
+### The list of what is playing on a Mac
+
+Hold the play/pause button to see what is playing. It requires macOS 14.2 or later.
+
+- The first time for each app, tap **허용하기** (Allow), then allow it in the window that appears on the Mac.
+- In browsers based on Chrome, turn on **View → Developer → Allow JavaScript from Apple Events** yourself. In Safari, it is **Settings → Developer → Allow JavaScript from Apple Events**.
+  While it is on, other apps that are allowed to control that browser can also control its web pages. Leave it off if you do not want that.
+- Only Safari, browsers based on Chrome, Music, TV, Spotify and QuickTime can be paused separately. Other apps are only shown in the list.
 
 ### Install on Windows
 

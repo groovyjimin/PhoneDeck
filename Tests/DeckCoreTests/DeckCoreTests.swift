@@ -13,6 +13,14 @@ final class UnitTests: XCTestCase {
         for bad in [#"{"t":"allow"}"#, #"{"t":"allow","key":""}"#, #"{"t":"allow","key":"file:///etc"}"#] { XCTAssertNil(ClientMessage.decode(Data(bad.utf8))) }
     }
 
+    func testPhonesCanOnlyNameListedPlayback() {
+        let id = UUID()
+        XCTAssertEqual(ClientMessage.decode(Data(#"{"t":"playing"}"#.utf8)), .playing)
+        XCTAssertEqual(ClientMessage.decode(Data(#"{"t":"pause","id":"\#(id)"}"#.utf8)), .pause(id))
+        XCTAssertEqual(ClientMessage.decode(Data(#"{"t":"resume","id":"\#(id)"}"#.utf8)), .resume(id))
+        for bad in [#"{"t":"pause"}"#, #"{"t":"resume","id":"1"}"#, #"{"t":"pause","id":"com.apple.Music"}"#] { XCTAssertNil(ClientMessage.decode(Data(bad.utf8))) }
+    }
+
     func testVersions() {
         XCTAssertTrue(AppVersion("1.9.0")! < AppVersion("1.10.0")! && AppVersion("1.4.0")! < AppVersion("2.0.0")!)
         XCTAssertFalse(AppVersion("1.4.0")! < AppVersion("1.4.0")!)

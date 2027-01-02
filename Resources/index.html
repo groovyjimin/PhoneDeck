@@ -104,6 +104,17 @@ nav{display:flex;justify-content:center;padding:4px var(--r) max(8px,var(--b)) v
 #knob:focus-visible .disc{stroke:#fff;stroke-width:2}
 #knob .read{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
 #percent{font-size:46px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}#knob span{color:var(--dim)}
+#list{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.82);z-index:3;animation:fade .2s;padding:calc(16px + var(--t)) calc(16px + var(--r)) calc(16px + var(--b)) calc(16px + var(--l))}
+#list>div{width:min(420px,100%);max-height:100%;display:flex;flex-direction:column;background:#2c2c2e;border-radius:28px;padding:20px 12px 12px;outline:none;animation:pop .45s var(--spring)}
+#list h2{font-size:20px;padding:0 10px 10px}#list p{color:var(--dim);padding:6px 10px 14px;word-break:keep-all}
+#rows{min-height:0;overflow-y:auto;overscroll-behavior:contain;display:grid;gap:6px;border-radius:16px}
+.row{position:relative;display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 12px;border-radius:16px;background:#3a3a3c;overflow:hidden;cursor:pointer;touch-action:pan-y;transition:background .2s}
+.row:active{background:#48484a}.row:focus-visible{outline:3px solid #0a84ff;outline-offset:-3px}
+.row img{width:40px;height:40px;flex:none}.row div{flex:1;min-width:0}.row b,.row span{display:block;overflow:hidden;text-overflow:ellipsis}
+.row b{font-size:16px;font-weight:600;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}.row span{font-size:13px;color:#aeaeb2}
+.row i{flex:none;font-style:normal;font-size:14px;font-weight:600;color:#fff;background:#0a84ff;border-radius:14px;padding:6px 12px}
+.row.no{cursor:default;background:none}.row.no b,.row.off b{color:#aeaeb2}.row.off i{background:#636366}.row.busy i{opacity:.4}
+.row input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0}
 #cover{position:fixed;inset:0;background:var(--bg);display:grid;place-content:center;gap:10px;text-align:center;padding:32px}
 #cover p{color:var(--dim);white-space:pre-line}
 #pair{position:fixed;inset:0;background:var(--bg);display:grid;align-content:center;justify-items:center;gap:12px;text-align:center;padding:32px;z-index:1}
@@ -142,6 +153,7 @@ nav{display:flex;justify-content:center;padding:4px var(--r) max(8px,var(--b)) v
     <g fill="none" stroke-width="13" stroke-linecap="round" transform="rotate(135 100 100)"><circle class="rail" cx="100" cy="100" r="91" pathLength="100" stroke-dasharray="75 100"/><circle id="fill" cx="100" cy="100" r="91" pathLength="100"/></g>
     <g id="grip"><circle cx="100" cy="42" r="7"/></g></svg>
   <div class="read"><svg id="mark" viewBox="0 0 24 24" aria-hidden="true"><path/></svg><b id="percent"></b><span id="what">음량</span></div></div></div>
+<div id="list" hidden><div role="dialog" aria-modal="true" aria-labelledby="listTitle" tabindex="-1"><h2 id="listTitle">재생 중</h2><p id="listNote" role="status"></p><div id="rows"></div></div></div>
 <textarea id="keys" aria-label="맥에 입력" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" tabindex="-1"></textarea>
 <div id="cover" role="status"><h2 id="coverTitle">맥에 연결하는 중</h2><p id="coverText"></p></div>
 <form id="pair" hidden><h2 id="pairTitle">숫자 6자리를 입력하세요</h2><p>맥의 PhoneDeck에서 '숫자로 연결'을 누르면 보여요. 맥에 있는 QR을 찍어도 연결돼요.</p>
@@ -205,6 +217,8 @@ function connect() {
     else if (m.t === 'layout') { $('pages').classList.toggle('bare', m.names === false); layout(m.pages, m.cols || 3, m.rows || 3); }
     else if (m.t === 'background') { if (m.img) $('wall').style.backgroundImage = `url(${m.img})`; hasWall = !!m.img; wall(); }
     else if (m.t === 'volume' || m.t === 'brightness') dialed(m);
+    else if (m.t === 'playing') listed(m);
+    else if (m.t === 'paused') paused(m);
     else if (m.t === 'probe') probed(m);
     else if (m.t === 'field') { $('kbd').classList.toggle('hint', m.on && !typing); if (!m.on && autoKeys) keys.blur(); }
     else if (m.t === 'result') result(m);
@@ -401,7 +415,7 @@ function holdForDial(k, what) {
   let timer, opened = false, moved = false, x = 0, y = 0;
   k.addEventListener('pointerdown', e => {
     opened = moved = false; x = e.clientX; y = e.clientY; clearTimeout(timer); if (!e.isPrimary || e.button) return;
-    timer = setTimeout(() => { if (!ready) return; opened = true; k.classList.remove('down'); openDial(what); turn = {id: e.pointerId, a: angle(x, y)}; owed = 2; }, 420);
+    timer = setTimeout(() => { if (!ready) return; opened = true; k.classList.remove('down'); if (what === 'playing') { openList(); return; } openDial(what); turn = {id: e.pointerId, a: angle(x, y)}; owed = 2; }, 420);
   });
   k.addEventListener('pointermove', e => { if (!opened && Math.hypot(e.clientX - x, e.clientY - y) > 12) { moved = true; clearTimeout(timer); } });
   k.addEventListener('pointerup', e => {
@@ -453,6 +467,40 @@ $('knob').onkeydown = e => {
   const d = {ArrowUp: .02, ArrowRight: .02, ArrowDown: -.02, ArrowLeft: -.02}[e.key];
   if (e.key === 'Escape') closeDial(); else if (d && level !== null) { e.preventDefault(); setLevel(level + d); }
 };
+/* What is playing on the computer. Holding the play button opens it; tapping a line pauses only that one, tapping it again plays it. */
+const list = $('list');
+function listNote(text) { $('listNote').textContent = text; $('listNote').hidden = !text; }
+function openList() { $('rows').replaceChildren(); listNote('찾는 중'); list.hidden = false; buzz(); send({t: 'playing'}); list.firstChild.focus({preventScroll: true}); }
+function closeList() { list.hidden = true; }
+function listed(m) {
+  if (list.hidden) return;
+  listNote(m.items.length ? '' : '지금 재생 중인 것이 없어요.');
+  $('rows').replaceChildren(...m.items.map(i => {
+    const can = i.state !== 'no', r = el(can ? 'label' : 'div', can ? 'row' : 'row no'), words = el('div'); r.dataset.id = i.id;
+    if (i.icon) { const img = el('img'); img.src = i.icon; img.alt = ''; r.append(img); }
+    const on = i.state === 'ok' || i.state === 'paused', sub = {ok: i.title ? i.app : '', paused: i.title ? i.app : '', allow: '맥에서 허용해야 멈출 수 있어요', script: '브라우저에서 허용해야 멈출 수 있어요', no: '따로 멈출 수 없어요'}[i.state];
+    words.append(el('b', '', i.title || i.app)); if (sub) words.append(el('span', '', sub)); r.append(words);
+    if (!can) return r;
+    const t = toggle(); r.append(el('i', '', {allow: '허용하기', script: '방법 보기'}[i.state]), t); r.dataset.name = i.title || i.app;
+    r.setAttribute('role', 'button'); r.tabIndex = 0;
+    if (on) playable(r, i.state === 'ok'); else r.setAttribute('aria-label', `${r.dataset.name} ${r.querySelector('i').textContent}`);
+    t.onchange = () => { if (!ready || r.matches('.busy')) return; buzz(); r.classList.add('busy'); send({t: r.matches('.off') ? 'resume' : 'pause', id: i.id}); if (i.state === 'allow') toast('맥에 뜬 창에서 허용을 누르세요'); };
+    r.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); t.click(); } };
+    return r;
+  }));
+}
+/* A line either plays and can be paused, or was paused and can be played again. */
+function playable(r, plays) {
+  const act = plays ? '멈추기' : '재생하기'; r.classList.toggle('off', !plays);
+  r.querySelector('i').textContent = act; r.setAttribute('aria-label', `${r.dataset.name} ${act}`);
+}
+function paused(m) {
+  const r = [...$('rows').children].find(r => r.dataset.id.toLowerCase() === m.id.toLowerCase()); if (r) r.classList.remove('busy');
+  if (!m.ok) { toast(m.message); buzz(true); return; }
+  if (r) playable(r, m.on);
+}
+list.addEventListener('click', e => { if (e.target === list) closeList(); });
+list.addEventListener('keydown', e => { if (e.key === 'Escape') closeList(); });
 function result(m) {
   document.querySelectorAll('.key').forEach(k => { if (k.dataset.id.toLowerCase() === m.id.toLowerCase()) {
     k.classList.remove('busy', 'bad', 'done'); void k.offsetWidth; k.classList.add(m.ok ? 'done' : 'bad'); } });

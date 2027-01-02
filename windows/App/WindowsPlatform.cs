@@ -53,6 +53,8 @@ sealed class WindowsPlatform(Control ui) : IPlatform
     public void SetVolume(double level) => Volume.Set(level);
     public double GetBrightness() => _light.Get();
     public void SetBrightness(double level) => _light.Set(level);
+    public IReadOnlyList<Playing> ListPlaying() => Sessions.List();
+    public void SetPlaying(Playing what, bool on) => Sessions.Set(what.Source, what.Title, on);
     public void Click(double x, double y, bool right, int count) => Input.Click(x, y, right, count);
     public void Scroll(double x, double y, double dx, double dy) => Input.Scroll(x, y, dx, dy);
     public void Type(int delete, string text) => Input.Type(delete, text);
