@@ -113,6 +113,10 @@ scripts/build-windows.sh
 Solar(480 Design, CC BY 4.0), Pixelarticons, withicons Sticker, Vadivam(MIT)을 사용합니다.
 자세한 내용은 [LICENSE-ICONS.md](Resources/LICENSE-ICONS.md)에 있습니다.
 
+### 만든 사람
+
+인스타그램: [@groovy_jimin](https://www.instagram.com/groovy_jimin/)
+
 ## English
 
 PhoneDeck turns your phone into a button deck (like a Stream Deck) for your Mac or Windows PC, and lets you view and control the computer's screen from the phone.
@@ -225,3 +229,7 @@ scripts/build-windows.sh
 
 PhoneDeck uses Solar (480 Design, CC BY 4.0), Pixelarticons, withicons Sticker and Vadivam (MIT).
 See [LICENSE-ICONS.md](Resources/LICENSE-ICONS.md) for details.
+
+### Made by
+
+Instagram: [@groovy_jimin](https://www.instagram.com/groovy_jimin/)
